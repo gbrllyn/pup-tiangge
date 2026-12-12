@@ -4,23 +4,22 @@
 
 ## 1. Set up Neon
 
-1. Create a Free Neon project with a fresh database. Copy the **direct** connection details for the owner role from the Neon connection dialog.
-2. If the Neon CLI has pulled `DATABASE_URL_UNPOOLED` into your local env file, initialize the schema and set the application role's password:
+1. Create a Free Neon project with a fresh database, or select Tiangge's existing project and intended branch. Generate a browser-ready copy of the production migrations:
 
    ```powershell
-   npm run neon:migrate -- --set-app-password
+   npm run neon:export-schema
    ```
 
-   Omit `--set-app-password` on later runs to keep the role's existing password. If you have the connection details from the console instead of an env file, configure `psql` to use the owner's credentials and run:
+2. Open the [Neon SQL Editor](https://neon.com/docs/get-started/query-with-neon-sql-editor) as the database owner. Select the branch and database matching the app's connection string, paste all of `.local/neon-production-schema.sql`, and run it. The script uses the tracked migrations and skips demo users. On a fresh database, it creates the restricted `tiangge_app` role with login disabled and a temporary, server-generated password.
+3. Under **Postgres database → Roles**, reset the password for `tiangge_app` to let Neon generate its runtime credential. Back in the SQL Editor, enable login:
 
-   ```powershell
-   $env:PGSSLMODE = 'verify-full'
-   $env:PGSSLROOTCERT = 'system'
-   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Initialize-Database.ps1 -Production -Database 'neondb' -DbHost 'YOUR_DIRECT_NEON_HOST' -Owner 'YOUR_NEON_OWNER_ROLE'
-   psql -X -h YOUR_DIRECT_NEON_HOST -U YOUR_NEON_OWNER_ROLE -d neondb -c '\password tiangge_app'
+   ```sql
+   ALTER ROLE tiangge_app LOGIN;
    ```
 
-   Use your actual database, direct hostname, and owner role. The migration creates `tiangge_app` through SQL so the application uses its existing row-level access rules. The production flag skips demo users. The `sslrootcert=system` setting requires libpq 16 or later. [Neon role management](https://neon.com/docs/manage/roles) · [PostgreSQL connection options](https://www.postgresql.org/docs/current/libpq-connect.html)
+   Copy the pooled connection URL for this role from **Connect**. Keep the real password out of SQL Editor queries. If the app role already has a working password, reuse its URL. [Neon role management](https://neon.com/docs/manage/roles)
+
+For later migrations, `npm run neon:migrate` reads the direct owner URL from `DATABASE_URL_UNPOOLED` and applies the production migration history. It requires TCP connectivity to PostgreSQL. You can also regenerate the browser script for new migrations.
 
 ## 2. Deploy the repository on Render
 
@@ -34,7 +33,15 @@
    Pick the pooled hostname for app traffic and use the direct endpoint for migrations.
 
    For temporary preview access, add `AllowedHosts` with both `pup-tiangge.com` and the exact `onrender.com` hostname assigned by Render, separated by a semicolon. The production default accepts `pup-tiangge.com`.
-3. Deploy and open the Welcome page. Register your first administrator's account, then run `scripts/Promote-Admin.sql` against Neon as the owner with `-v "admin_email=YOUR_REGISTERED_EMAIL"`. In the Admin Console, create the approved categories and selling areas.
+3. Deploy and open the Welcome page. Register your first administrator's account, then run this in the SQL Editor as the owner, substituting the exact registered email:
+
+   ```sql
+   UPDATE users SET role = 'admin'
+   WHERE email = lower('YOUR_REGISTERED_EMAIL') AND status = 'active' AND role = 'buyer'
+   RETURNING id;
+   ```
+
+   In the Admin Console, create the approved categories and selling areas.
 
 ## 3. Connect pup-tiangge.com
 

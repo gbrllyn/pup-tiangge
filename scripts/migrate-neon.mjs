@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const setPassword = process.argv.slice(2).includes("--set-app-password");
-
 try {
+    if (process.argv.slice(2).includes("--set-app-password")) {
+        throw new Error("Neon does not accept the password hash produced by psql's password command. See docs/DEPLOY-FREE.md for the Neon SQL Editor and role password steps.");
+    }
     const connection = new URL(process.env.DATABASE_URL_UNPOOLED ?? "");
     const database = decodeURIComponent(connection.pathname.slice(1));
     const owner = decodeURIComponent(connection.username);
@@ -35,9 +36,6 @@ try {
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", migrationScript, "-Production",
         "-Database", database, "-DbHost", env.PGHOST, "-Port", env.PGPORT, "-Owner", owner
     ], env);
-    if (setPassword) {
-        run(windows ? "psql.exe" : "psql", ["-X", "-v", "ON_ERROR_STOP=1", "-c", "\\password tiangge_app"], env);
-    }
 } catch (error) {
     console.error(error.code === "ERR_INVALID_URL"
         ? "Set DATABASE_URL_UNPOOLED to the direct PostgreSQL URL for the database owner."

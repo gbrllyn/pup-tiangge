@@ -7,7 +7,8 @@
   "scripts": {
     "build": "dotnet build Tiangge.csproj",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/start.mjs",
-    "neon:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate-neon.mjs"
+    "neon:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate-neon.mjs",
+    "neon:export-schema": "node scripts/export-neon-schema.mjs"
   },
   "devDependencies": {
     "@neon/config": "1.14.20"
