@@ -9,8 +9,16 @@
 --                  Set its password separately, never in this file:
 --                  ALTER ROLE tiangge_app PASSWORD '<your dev password>';
 -- tiangge_public = visitors who are not logged in. Can only read the public views below.
-CREATE ROLE tiangge_app LOGIN;
-CREATE ROLE tiangge_public NOLOGIN;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'tiangge_app') THEN
+        CREATE ROLE tiangge_app LOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'tiangge_public') THEN
+        CREATE ROLE tiangge_public NOLOGIN;
+    END IF;
+END;
+$$;
 
 -- =========================================================
 -- 2. START FROM ZERO ACCESS

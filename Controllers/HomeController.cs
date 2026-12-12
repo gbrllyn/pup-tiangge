@@ -18,6 +18,8 @@ public sealed class HomeController(Marketplace market) : AppController(market)
             filter = new BrowseFilter { Tab = filter.Tab ?? "products" };
             ViewData["FilterError"] = "Check the search filters. The maximum price must be at least the minimum price.";
         }
+        if (!filter.Home)
+            filter.Tab ??= "products";
         return View(Market.Browse(filter));
     }
 
@@ -29,7 +31,14 @@ public sealed class HomeController(Marketplace market) : AppController(market)
     }
 
     public IActionResult Seller(int id) => Market.PublicSeller(id, Viewer) is { } seller ? View(seller) : NotFound();
-    public IActionResult Product(int id) => Market.PublicProduct(id) is { } product ? View(product) : NotFound();
+    public IActionResult Product(int id)
+    {
+        var product = Market.PublicProduct(id);
+        if (product is null)
+            return NotFound();
+        ViewData["Seller"] = Market.PublicSeller(product.Int("seller_id"), Viewer);
+        return View(product);
+    }
 
     [Authorize]
     public IActionResult Qr(int id)

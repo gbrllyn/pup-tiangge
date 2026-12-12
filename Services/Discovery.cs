@@ -62,6 +62,8 @@ public sealed partial class Marketplace
         var schedules = f.Tab is "products" or "sellers" ? [] : db.Query(ScheduleDetails + """
 
         WHERE sc.sell_date >= CURRENT_DATE AND ($4::date IS NULL OR sc.sell_date=$4)
+          AND (NOT $11::boolean OR (sc.sell_date=CURRENT_DATE AND lower(a.name)='lagoon'
+            AND sc.status IN ('available','scheduled','temporarily_unavailable')))
           AND ($3::int IS NULL OR sc.area_id=$3)
           AND ($5::time IS NULL OR ($5>=sc.start_time AND $5<sc.end_time))
           AND (($1::text IS NULL AND $2::int IS NULL AND $6::numeric IS NULL AND $7::numeric IS NULL AND $8::text IS NULL)
@@ -75,7 +77,7 @@ public sealed partial class Marketplace
                   OR EXISTS(SELECT 1 FROM schedule_products sp WHERE sp.schedule_id=sc.id AND sp.product_id=p.id))))
         ORDER BY sc.sell_date,sc.start_time,sc.id LIMIT $9 OFFSET $10
         """, Pattern(keyword), f.Category, f.Area, f.Date, f.Time, f.Min, f.Max, Clean(f.Availability),
-            f.Home ? limit : limit + 1, offset);
+            f.Home ? limit : limit + 1, offset, f.Home);
         return new SearchPage(f, Categories(db), Areas(db), products.Take(limit).ToList(),
             sellers.Take(limit).ToList(), schedules.Take(limit).ToList(),
             products.Count > limit || sellers.Count > limit || schedules.Count > limit);

@@ -5,9 +5,9 @@
     ViewData["Title"] = (string.IsNullOrEmpty(id) ? "Add " : "Edit ") + (section == "areas" ? "selling area" : "category");
 }
 <div class="form-shell">
-<a class="back" asp-action="List" asp-route-section="@section"><partial name="_Icon" model='"arrow"' /> Catalog</a>
+<a class="back" asp-action="List" asp-route-section="@(section)"><partial name="_Icon" model='"arrow"' /> Catalog</a>
 <h1>@ViewData["Title"]</h1>
-<form asp-action="Catalog" asp-route-section="@section" asp-route-id="@id" method="post" class="card padded form-stack">
+<form asp-action="Catalog" asp-route-section="@(section)" asp-route-id="@id" method="post" class="card padded form-stack">
     <div asp-validation-summary="All" role="alert"></div>
     <label asp-for="Name"></label><input asp-for="Name" required>
     @if (section == "categories") { <label asp-for="ShortName">Short label</label><input asp-for="ShortName"> }

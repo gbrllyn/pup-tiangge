@@ -22,7 +22,7 @@
 <header class="section-head page-head"><h1>@title</h1>
     @if (section is "areas" or "categories")
     {
-        <a class="button primary small" asp-action="Catalog" asp-route-section="@section">+ @(section == "areas" ? "Add selling area" : "Add category")</a>
+        <a class="button primary small" asp-action="Catalog" asp-route-section="@(section)">+ @(section == "areas" ? "Add selling area" : "Add category")</a>
     }
 </header>
 @if (catalog)
@@ -35,17 +35,17 @@
 @if (section != "logs")
 {
     <form asp-action="List" method="get" class="search-bar">
-        <input type="hidden" name="section" value="@section"><input type="hidden" name="filter" value="@activeFilter">
+        <input type="hidden" name="section" value="@(section)"><input type="hidden" name="filter" value="@activeFilter">
         <partial name="_Icon" model='"search"' /><input name="q" value="@ViewData["Query"]" placeholder="Search @title.ToLowerInvariant()" aria-label="Search @title"><button class="button primary small">Search</button>
     </form>
 }
 @if (filters.Length > 0)
 {
     <nav class="chips" aria-label="Filter @title">
-        <a class="chip @(string.IsNullOrEmpty(activeFilter) ? "selected" : null)" asp-action="List" asp-route-section="@section" asp-route-q="@ViewData["Query"]">All</a>
+        <a class="chip @(string.IsNullOrEmpty(activeFilter) ? "selected" : null)" asp-action="List" asp-route-section="@(section)" asp-route-q="@ViewData["Query"]">All</a>
         @foreach (var (key, label) in filters)
         {
-            <a class="chip @(activeFilter == key ? "selected" : null)" asp-action="List" asp-route-section="@section" asp-route-filter="@key" asp-route-q="@ViewData["Query"]">@label</a>
+            <a class="chip @(activeFilter == key ? "selected" : null)" asp-action="List" asp-route-section="@(section)" asp-route-filter="@key" asp-route-q="@ViewData["Query"]">@label</a>
         }
     </nav>
 }
@@ -80,7 +80,7 @@
     }
     else if (section is "categories" or "areas")
     {
-        <a class="card seller-row" asp-action="Catalog" asp-route-section="@section" asp-route-id="@row.Id">
+        <a class="card seller-row" asp-action="Catalog" asp-route-section="@(section)" asp-route-id="@row.Id">
             <span class="icon-tile"><partial name="_Icon" model='section == "areas" ? "pin" : "grid"' /></span>
             <div class="row-body"><strong>@row["name"]</strong><small>@row["description"]</small></div>
             @if (section == "areas") { <partial name="_Status" model='row.True("is_active") ? "active" : "inactive"' /> }
@@ -113,7 +113,7 @@
             <partial name="_Status" model='product ? (hidden ? "hidden" : row["availability"]) : row["status"]' />
             @if (product || row["status"] != "cancelled")
             {
-                <form asp-action="Moderate" asp-route-section="@section" asp-route-id="@row.Id" method="post" data-confirm="Change this listing’s visibility?"><button class="button soft small" name="hide" value="@(hidden ? "false" : "true")">@(product ? hidden ? "Restore" : "Hide" : "Cancel")</button></form>
+                <form asp-action="Moderate" asp-route-section="@(section)" asp-route-id="@row.Id" method="post" data-confirm="Change this listing’s visibility?"><button class="button soft small" name="hide" value="@(hidden ? "false" : "true")">@(product ? hidden ? "Restore" : "Hide" : "Cancel")</button></form>
             }
         </article>
     }
