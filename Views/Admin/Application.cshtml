@@ -1,0 +1,40 @@
+@model Row
+@{ ViewData["Title"] = "Review application"; }
+<div class="form-shell">
+<a class="back" asp-action="List" asp-route-section="applications"><partial name="_Icon" model='"arrow"' /> Applications</a>
+<h1>Review application</h1>
+<div class="card seller-row"><span class="avatar solid">@Model["business_name"].FirstOrDefault()</span>
+    <div class="row-body"><strong>@Model["business_name"]</strong><small>Submitted @Display.Stamp(Model["submitted_at"])</small></div><partial name="_Status" model='Model["status"]' />
+</div>
+<dl class="detail-list">
+    <dt>Applicant</dt><dd>@Model["first_name"] @Model["last_name"]</dd>
+    <dt>Email</dt><dd>@Model["email"]</dd>
+    <dt>Category</dt><dd>@Model["category"]</dd>
+    <dt>Application</dt><dd>@Display.Label(Model["type"])</dd>
+    <dt>Permit number</dt><dd>@Model["permit_number"]</dd>
+    <dt>Valid from</dt><dd>@Display.Date(Model["valid_from"])</dd>
+    <dt>Valid until</dt><dd>@Display.Date(Model["valid_until"])</dd>
+</dl>
+@if (Model["description"].Length > 0) { <p>@Model["description"]</p> }
+<section>
+    <h2>Permit document</h2>
+    @if (Guid.TryParse(Model["file_url"], out _))
+    {
+        <a class="document card" asp-controller="Media" asp-action="Permit" asp-route-id="@Model["permit_id"]"><partial name="_Icon" model='"file"' /> Download private permit</a>
+    }
+    else { <p class="empty">No downloadable permit is attached.</p> }
+</section>
+@if (Model["status"] == "pending")
+{
+    <form method="post" class="card padded form-stack">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label for="note">Note to applicant</label><textarea id="note" name="note" maxlength="2000" placeholder="Required when requesting corrections or rejecting">@ViewData["Note"]</textarea>
+        <button class="button primary" name="decision" value="verified">Approve & verify seller</button>
+        <div class="actions">
+            <button class="button soft" name="decision" value="needs_correction">Request corrections</button>
+            <button class="button danger-button" name="decision" value="rejected">Reject</button>
+        </div>
+    </form>
+}
+else if (Model["admin_note"].Length > 0) { <p class="notice info">@Model["admin_note"]</p> }
+</div>

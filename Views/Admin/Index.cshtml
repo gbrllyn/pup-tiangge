@@ -1,0 +1,40 @@
+@model Row
+@{
+    ViewData["Title"] = "Admin Console";
+    var applications = (List<Row>)ViewData["Applications"]!;
+    var reports = (List<Row>)ViewData["Reports"]!;
+}
+<div class="workspace">
+<header class="page-head"><h1>Admin Console</h1></header>
+<div class="admin-hero">
+    <h2>@Model["pending"] @(Model.Int("pending") == 1 ? "application is" : "applications are") waiting for review</h2>
+    <a class="button gold small" asp-action="List" asp-route-section="applications" asp-route-filter="pending">Open queue</a>
+</div>
+<div class="stats">
+    <a class="card" asp-action="List" asp-route-section="applications" asp-route-filter="pending"><strong class="amber-text">@Model["pending"]</strong><small>Pending applications</small></a>
+    <a class="card" asp-action="List" asp-route-section="reports" asp-route-filter="open"><strong class="red-text">@Model["reports"]</strong><small>Open reports</small></a>
+    <div class="card"><strong class="blue-text">@Model["expiring"]</strong><small>Expiring permits in 30 days</small></div>
+</div>
+<section>
+    <header class="section-head"><h2>Needs attention</h2><a asp-action="List" asp-route-section="logs">Activity log</a></header>
+    <div class="stack">
+        @foreach (var row in applications)
+        {
+            <a class="card seller-row" asp-action="Application" asp-route-id="@row.Id">
+                <span class="icon-tile"><partial name="_Icon" model='"file"' /></span>
+                <div class="row-body"><strong>@row["business_name"]</strong><small>@Display.Label(row["type"]) application · @Display.Stamp(row["submitted_at"])</small></div>
+                <partial name="_Status" model='row["status"]' />
+            </a>
+        }
+        @foreach (var row in reports)
+        {
+            <a class="card seller-row" asp-action="Report" asp-route-id="@row.Id">
+                <span class="icon-tile"><partial name="_Icon" model='"flag"' /></span>
+                <div class="row-body"><strong>Report #@row.Id · @row["target"]</strong><small>@row["business_name"] · @Display.Label(row["reason_category"])</small></div>
+                <partial name="_Status" model='row["status"]' />
+            </a>
+        }
+    </div>
+    @if (applications.Count == 0 && reports.Count == 0) { <p class="empty">No pending applications or open reports.</p> }
+</section>
+</div>

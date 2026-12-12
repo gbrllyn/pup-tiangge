@@ -1,0 +1,35 @@
+@model Row
+@{ ViewData["Title"] = $"Report #{Model.Id}"; }
+<div class="form-shell">
+<a class="back" asp-action="List" asp-route-section="reports"><partial name="_Icon" model='"arrow"' /> Reports</a>
+<header class="section-head"><h1>Report #@Model.Id</h1><partial name="_Status" model='Model["status"]' /></header>
+<dl class="detail-list">
+    <dt>Reason</dt><dd>@Display.Label(Model["reason_category"])</dd>
+    <dt>Reported by</dt><dd>@Model["reporter"] (@Model["reporters"] on this item)</dd>
+    <dt>Reported at</dt><dd>@Display.Stamp(Model["created_at"])</dd>
+    <dt>Seller</dt><dd>@Model["business_name"]</dd>
+</dl>
+<section>
+    <h2>Reported content</h2>
+    <article class="card padded">
+        @if (Model["product_name"].Length > 0) { <strong>@Model["product_name"]</strong> }
+        @if (Model["review_id"].Length > 0) { <strong>★ @Model["rating"] / 5</strong><p>@Model["review_comment"]</p> }
+        <p>@Model["reason"]</p>
+    </article>
+</section>
+@if (Model["status"] == "open")
+{
+    <form method="post" class="card padded form-stack">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label for="note">Internal note</label><textarea id="note" name="note" maxlength="2000" required>@ViewData["Note"]</textarea>
+        <div class="actions">
+            @if (Model["review_id"].Length > 0) { <button class="button primary" name="decision" value="hide_review">Hide review</button> }
+            @if (Model["product_id"].Length > 0) { <button class="button primary" name="decision" value="hide_product">Hide listing</button> }
+            <button class="button soft" name="decision" value="resolve">Resolve</button>
+            <button class="button soft" name="decision" value="dismiss">Dismiss</button>
+            <button class="button danger-button" name="decision" value="suspend_seller">Suspend seller</button>
+        </div>
+    </form>
+}
+else { <p class="notice info">@Model["action_taken"]</p> }
+</div>
