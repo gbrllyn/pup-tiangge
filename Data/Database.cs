@@ -18,9 +18,31 @@ public sealed class Database
 
     public Database(IConfiguration config)
     {
-        connectionString = config.GetConnectionString("Tiangge")
-            ?? throw new InvalidOperationException("Configure ConnectionStrings:Tiangge with a PostgreSQL connection string.");
+        connectionString = config.GetConnectionString("Tiangge") ?? "";
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException(
+                "The PostgreSQL connection is missing. Set ConnectionStrings__Tiangge as described in README.md.");
         Pg.Load(config["Postgres:Library"]);
+    }
+
+    public void CheckReady()
+    {
+        try
+        {
+            using var session = new Session(connectionString);
+            if (session.One("""
+                SELECT to_regclass('public.public_products') IS NOT NULL
+                   AND to_regclass('public.product_images') IS NOT NULL AS ready
+                """)?.True("ready") != true)
+                throw new InvalidOperationException(
+                    "The PostgreSQL schema is incomplete. Apply db/migrations with scripts/Initialize-Database.ps1.");
+        }
+        catch (DllNotFoundException error)
+        {
+            throw new InvalidOperationException(
+                "The PostgreSQL client library could not load. Install libpq and set Postgres__Library to its full path.",
+                error);
+        }
     }
 
     public T Run<T>(int userId, string role, Func<Session, T> work)

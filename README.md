@@ -29,6 +29,10 @@ dotnet run --no-build --urls http://localhost:5010
 
 Open [http://localhost:5010](http://localhost:5010). On Windows, update the libpq path to match your installation. Use libpq connection-string syntax and quote a password with special characters according to libpq rules. For HTTPS locally, trust the development certificate with `dotnet dev-certs https --trust` and use `--urls https://localhost:7010`. The application redirects to HTTPS outside Development.
 
+Press **Ctrl+C** in the running app's terminal before rebuilding or starting another instance. On Windows, the running app holds the build output open and occupies port 5010.
+
+For settings that persist across terminals, the Development profile also reads `.local/appsettings.json`. It accepts the JSON settings `ConnectionStrings:Tiangge` and `Postgres:Library`. The `.local` folder is excluded from Git and environment variables take precedence.
+
 | Role | Seeded email | Development password |
 | --- | --- | --- |
 | Buyer | `marvin.bautista@pup-tiangge.test` | `Buyer@12345` |
