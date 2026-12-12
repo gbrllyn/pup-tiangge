@@ -1,0 +1,132 @@
+@model SearchPage
+@{
+    var f = Model.Filter;
+    var home = f.Home;
+    var schedule = f.Tab == "schedules";
+    var category = Model.Categories.FirstOrDefault(x => x.Id == f.Category);
+    var heading = home ? "Discover campus sellers" : schedule ? "Schedules" : category is not null ? category["name"] : "Search marketplace";
+    ViewData["Title"] = heading;
+    string BrowseUrl(string tab, int page = 1) => Url.Action("Index", "Home", new {
+        tab, page = page == 1 ? (int?)null : page, f.Q, f.Category, f.Area,
+        date = f.Date?.ToString("yyyy-MM-dd"), time = f.Time?.ToString("HH:mm"),
+        min = f.Min, max = f.Max, f.Availability
+    })!;
+    var today = Marketplace.CampusToday().ToString("yyyy-MM-dd");
+    var current = Model.Schedules.Where(x => x["sell_date"] == today && x["area"] == "Lagoon" &&
+        x["status"] is "available" or "temporarily_unavailable" or "scheduled").ToList();
+}
+<header class="page-head">
+    <h1>@heading</h1>
+    @if (home) { <p>Browse verified student sellers, check who is selling today, and find them on campus.</p> }
+</header>
+<form class="discovery-search" asp-action="Index" method="get">
+    @if (!home) { <input type="hidden" name="tab" value="@(f.Tab ?? "products")"> }
+    <div class="search-bar">
+        <partial name="_Icon" model='"search"' />
+        <input name="q" value="@f.Q" aria-label="Search sellers or products" placeholder="Search sellers or products" maxlength="100">
+        <button class="button primary small" type="submit">Search</button>
+    </div>
+    @if (!home)
+    {
+        @if (!schedule)
+        {
+            <nav class="tabs" aria-label="Search result types">
+                <a class="@(f.Tab != "sellers" ? "selected" : null)" href="@BrowseUrl("products")">Products</a>
+                <a class="@(f.Tab == "sellers" ? "selected" : null)" href="@BrowseUrl("sellers")">Sellers</a>
+            </nav>
+        }
+        else
+        {
+            <nav class="tabs" aria-label="Schedule dates">
+                <a class="@(f.Date?.ToString("yyyy-MM-dd") == today ? "selected" : null)" asp-action="Index" asp-route-tab="schedules" asp-route-date="@today">Today</a>
+                <a class="@(f.Date is null ? "selected" : null)" asp-action="Index" asp-route-tab="schedules">Upcoming</a>
+            </nav>
+            <div class="notice info">Schedules are posted by sellers and may change. Last updated times are shown below.</div>
+        }
+        <details class="filters card" open="@(f.Category.HasValue || f.Area.HasValue || f.Date.HasValue || f.Time.HasValue ||
+                f.Min.HasValue || f.Max.HasValue || f.Availability is not null)">
+            <summary><partial name="_Icon" model='"filter"' /> Filters</summary>
+            <div class="form-grid">
+                <label>Category
+                    <select name="category">
+                        <option value="">All categories</option>
+                        @foreach (var item in Model.Categories) { <option value="@item.Id" selected="@(f.Category == item.Id)">@item["name"]</option> }
+                    </select>
+                </label>
+                <label>Selling area
+                    <select name="area">
+                        <option value="">All areas</option>
+                        @foreach (var item in Model.Areas) { <option value="@item.Id" selected="@(f.Area == item.Id)">@item["name"]</option> }
+                    </select>
+                </label>
+                <label>Selling date<input type="date" name="date" value="@f.Date?.ToString("yyyy-MM-dd")"></label>
+                <label>Time<input type="time" name="time" value="@f.Time?.ToString("HH:mm")"></label>
+                <label>Minimum price<input type="number" min="0" step=".01" name="min" value="@f.Min"></label>
+                <label>Maximum price<input type="number" min="0" step=".01" name="max" value="@f.Max"></label>
+                <label>Product availability<select name="availability">
+                    <option value="">Any availability</option>
+                    @foreach (var status in new[] {"available", "unavailable", "out_of_stock"}) { <option value="@status" selected="@(f.Availability == status)">@Display.Label(status)</option> }
+                </select></label>
+            </div>
+            <div class="actions"><button class="button primary">Show results</button><a class="button outline" href="@(schedule ? "/?tab=schedules" : "/?tab=products")">Reset</a></div>
+        </details>
+    }
+</form>
+@if (ViewData["FilterError"] is string error) { <p class="notice danger" role="alert">@error</p> }
+@if (home)
+{
+    <section>
+        <header class="section-head"><h2>Categories</h2><a asp-action="Categories">See all</a></header>
+        <partial name="_CategoryTiles" model="Model.Categories.Take(5)" />
+    </section>
+    <section>
+        <header class="section-head"><h2>Selling today at the Lagoon</h2><a asp-action="Index" asp-route-tab="schedules" asp-route-date="@today">View schedules</a></header>
+        <div class="listing-grid">
+            @foreach (var item in current) { <partial name="_ScheduleCard" model="item" /> }
+        </div>
+        @if (current.Count == 0) { <p class="empty">No Lagoon schedules have been posted for today.</p> }
+    </section>
+    <section>
+        <header class="section-head"><h2>Verified sellers</h2><a href="@BrowseUrl("sellers")">See all</a></header>
+        <div class="listing-grid">
+            @foreach (var seller in Model.Sellers) { <partial name="_SellerCard" model="seller" /> }
+        </div>
+        @if (Model.Sellers.Count == 0) { <p class="empty">No verified sellers are listed yet.</p> }
+    </section>
+    <section>
+        <header class="section-head"><h2>Latest products</h2><a href="@BrowseUrl("products")">See all</a></header>
+        <div class="products-grid">
+            @foreach (var item in Model.Products) { <partial name="_ProductCard" model="item" /> }
+        </div>
+        @if (Model.Products.Count == 0) { <p class="empty">No products have been published yet.</p> }
+    </section>
+}
+else if (schedule)
+{
+    <section class="listing-grid">
+        @foreach (var item in Model.Schedules) { <partial name="_ScheduleCard" model="item" /> }
+    </section>
+    @if (Model.Schedules.Count == 0) { <p class="empty">No schedules match these filters.</p> }
+}
+else if (f.Tab == "sellers")
+{
+    <section class="listing-grid">
+        @foreach (var item in Model.Sellers) { <partial name="_SellerCard" model="item" /> }
+    </section>
+    @if (Model.Sellers.Count == 0) { <p class="empty">No sellers match these filters.</p> }
+}
+else
+{
+    <section class="products-grid">
+        @foreach (var item in Model.Products) { <partial name="_ProductCard" model="item" /> }
+    </section>
+    @if (Model.Products.Count == 0) { <p class="empty">No products match these filters. Try searching for sellers or changing the filters.</p> }
+}
+@if (!home && (f.Page > 1 || Model.HasMore))
+{
+    <nav class="actions pagination" aria-label="Result pages">
+        @if (f.Page > 1) { <a class="button outline" href="@BrowseUrl(f.Tab ?? "products", f.Page - 1)">Previous</a> }
+        <span>Page @f.Page</span>
+        @if (Model.HasMore && f.Page < 100000) { <a class="button outline" href="@BrowseUrl(f.Tab ?? "products", f.Page + 1)">Next</a> }
+    </nav>
+}

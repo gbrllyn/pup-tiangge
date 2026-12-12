@@ -1,0 +1,20 @@
+@model SellerDashboard
+@{ ViewData["Title"] = "My products"; }
+<div class="workspace">
+<header class="section-head page-head"><h1>My products</h1>
+    @if (Model.Verified) { <a class="button primary" asp-action="Product">+ Add product</a> }
+</header>
+@if (!Model.Verified) { <p class="notice warning">A valid permit is required to publish or update products. <a asp-action="Apply">Renew permit</a></p> }
+<div class="stack">
+@foreach (var p in Model.Products)
+{
+    <article class="card seller-row">
+        <span class="icon-tile"><partial name="_Icon" model='"bag"' /></span>
+        <div class="row-body"><a class="row-title" asp-action="Product" asp-route-id="@p.Id">@p["name"]</a><small>₱ @p.Money("price").ToString("N2") · @p["category"]</small></div>
+        <partial name="_Status" model='p.True("is_hidden") ? "hidden" : p["availability"]' />
+        <form asp-action="RemoveProduct" asp-route-id="@p.Id" method="post" data-confirm="Remove this product?"><button class="link-button" type="submit">Remove</button></form>
+    </article>
+}
+</div>
+@if (Model.Products.Count == 0) { <p class="empty">You have no products yet.</p> }
+</div>

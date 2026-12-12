@@ -1,0 +1,27 @@
+@model ProductForm
+@{ var item = ViewData["Item"] as Row; var id = item?.Id ?? 0; ViewData["Title"] = id > 0 ? "Edit product" : "Add product"; }
+<div class="form-shell">
+<a class="back" asp-action="Products"><partial name="_Icon" model='"arrow"' /> My products</a>
+<h1>@ViewData["Title"]</h1>
+<form asp-action="Product" asp-route-id="@id" method="post" enctype="multipart/form-data" class="card padded form-stack">
+    <div asp-validation-summary="All" role="alert"></div>
+    @if (item is not null && Display.Image(item["image_url"]) is { } image)
+    {
+        <img class="small-preview" src="@image" alt="Current product photo"><label class="check"><input asp-for="RemoveImage"> Remove current photo</label>
+    }
+    <label class="upload" asp-for="Image"><partial name="_Icon" model='"upload"' /><strong>Add a product photo</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input asp-for="Image" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
+    <label asp-for="Name"></label><input asp-for="Name" required>
+    <div class="form-grid">
+        <div class="field"><label asp-for="CategoryId"></label><select asp-for="CategoryId" required><option value="">Choose a category</option>
+            @foreach (var c in (List<Row>)ViewData["Categories"]!) { <option value="@c.Id">@c["name"]</option> }
+        </select></div>
+        <div class="field"><label asp-for="Price">Price (₱)</label><input asp-for="Price" type="number" min="0" max="99999999.99" step=".01" required></div>
+    </div>
+    <label asp-for="Description"></label><textarea asp-for="Description" required></textarea>
+    <fieldset class="segments"><legend>Availability</legend>
+        @foreach (var status in new[] { "available", "unavailable", "out_of_stock" })
+        { <label><input type="radio" name="Availability" value="@status" checked="@(status == Model.Availability)" required><span>@Display.Label(status)</span></label> }
+    </fieldset>
+    <button class="button primary">Save product</button>
+</form>
+</div>

@@ -1,0 +1,41 @@
+@model ApplicationForm
+@{
+    var renewal = (bool)ViewData["Renewal"]!;
+    var application = ViewData["Existing"] as Row;
+    var correcting = application?["status"] == "needs_correction";
+    ViewData["Title"] = renewal ? "Renew seller permit" : "Become a seller";
+}
+<div class="form-shell">
+<a class="back" asp-action="Index"><partial name="_Icon" model='"arrow"' /> My application</a>
+<h1>@ViewData["Title"]</h1>
+@if (correcting) { <p class="notice warning">@application?["admin_note"]</p> }
+<form asp-action="Apply" method="post" enctype="multipart/form-data" class="card padded form-stack" data-wizard="@(!renewal && ViewData.ModelState.IsValid ? "true" : "false")">
+    <div asp-validation-summary="All" role="alert"></div>
+    @if (!renewal)
+    {
+        <ol class="steps"><li data-step-label="0">Shop details</li><li data-step-label="1">Upload permit</li></ol>
+        <section class="form-stack wizard-step" data-step="0">
+            <h2>Tell buyers about your shop</h2>
+            <partial name="_StoreFields" model="Model" />
+            <p class="notice info">Your shop stays private until an administrator approves your application.</p>
+            <button type="button" class="button primary wizard-only" data-next>Continue</button>
+        </section>
+    }
+    <section class="form-stack wizard-step" data-step="1">
+        <h2>Upload your permit</h2>
+        <label class="upload" asp-for="Permit"><partial name="_Icon" model='"upload"' /><strong>Upload a campus selling permit</strong><small>PDF, PNG, JPEG, or WebP up to 5 MB</small>
+            <input asp-for="Permit" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp">
+        </label>
+        @if (Guid.TryParse(application?["file_url"], out _)) { <p><a asp-controller="Media" asp-action="Permit" asp-route-id="@application?["permit_id"]">Download current upload</a></p> }
+        <label asp-for="PermitNumber"></label><input asp-for="PermitNumber">
+        <div class="form-grid">
+            <div class="field"><label asp-for="ValidFrom"></label><input asp-for="ValidFrom" type="date" asp-format="{0:yyyy-MM-dd}"></div>
+            <div class="field"><label asp-for="ValidUntil"></label><input asp-for="ValidUntil" type="date" asp-format="{0:yyyy-MM-dd}"></div>
+        </div>
+        <p class="notice warning">Only you and authorized administrators can open your permit.</p>
+        <button class="button primary" name="Draft" value="false">Submit application</button>
+        @if (!correcting) { <button class="link-button" name="Draft" value="true">Save draft</button> }
+        @if (!renewal) { <button type="button" class="button outline wizard-only" data-prev>Back to shop details</button> }
+    </section>
+</form>
+</div>

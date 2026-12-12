@@ -1,0 +1,35 @@
+@model SellerDashboard
+@{ ViewData["Title"] = "My schedules"; var today = Marketplace.CampusToday().ToString("yyyy-MM-dd"); }
+<div class="workspace">
+<header class="section-head page-head"><h1>My schedules</h1>
+    @if (Model.Verified) { <a class="button primary" asp-action="Schedule">+ Add schedule</a> }
+</header>
+@if (!Model.Verified) { <p class="notice warning">A valid permit is required to publish or update schedules. <a asp-action="Apply">Renew permit</a></p> }
+<nav class="tabs" aria-label="Schedule groups"><a href="#upcoming">Upcoming</a><a href="#past">Past</a></nav>
+@foreach (var group in new[] { "upcoming", "past" })
+{
+    var list = group == "upcoming" ? Model.Schedules.Where(s => string.CompareOrdinal(s["sell_date"], today) >= 0).Reverse().ToList()
+        : Model.Schedules.Where(s => string.CompareOrdinal(s["sell_date"], today) < 0).ToList();
+    <section id="@group">
+        <h2>@Display.Label(group)</h2>
+        <div class="stack">
+        @foreach (var s in list)
+        {
+            var date = DateOnly.Parse(s["sell_date"]);
+            <article class="card seller-row">
+                <span class="date-tile"><span>@date.ToString("MMM").ToUpperInvariant()</span><b>@date.Day</b></span>
+                <div class="row-body"><a class="row-title" asp-action="Schedule" asp-route-id="@s.Id">@s["area"] @if (s["stall_label"].Length > 0) { <text>· @s["stall_label"]</text> }</a>
+                    <small>@Display.Time(s["start_time"]) – @Display.Time(s["end_time"])</small><small>Updated @Display.Stamp(s["updated_at"])</small>
+                </div>
+                <partial name="_Status" model='s["status"]' />
+                @if (group == "upcoming" && s["status"] != "cancelled")
+                {
+                    <form asp-action="CancelSchedule" asp-route-id="@s.Id" method="post" data-confirm="Cancel this published schedule?"><button class="link-button">Cancel</button></form>
+                }
+            </article>
+        }
+        </div>
+        @if (list.Count == 0) { <p class="empty">No @group schedules.</p> }
+    </section>
+}
+</div>

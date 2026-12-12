@@ -1,0 +1,17 @@
+@model LoginForm
+@{ ViewData["Title"] = "Log in"; }
+<div class="auth-shell">
+    <div class="auth-brand">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>PUP Tiangge</h1><p>Student marketplace at the Lagoon</p>
+    </div>
+    <form asp-action="Login" method="post" class="form-stack">
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <input asp-for="ReturnUrl" type="hidden">
+        <label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="username" required placeholder="you@example.com"><span asp-validation-for="Email"></span>
+        <label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password" required><span asp-validation-for="Password"></span>
+        <button class="button primary">Log in</button>
+        <a class="button outline" asp-controller="Home" asp-action="Index">Continue as guest</a>
+    </form>
+    <p class="auth-foot">New here? <a asp-action="Register">Create an account</a></p>
+</div>

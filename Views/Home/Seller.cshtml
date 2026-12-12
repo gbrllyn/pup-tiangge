@@ -1,0 +1,82 @@
+@model SellerPage
+@{
+    var seller = Model.Seller;
+    ViewData["Title"] = seller["business_name"];
+    var active = Model.Schedules.FirstOrDefault(x => x["sell_date"] == Marketplace.CampusToday().ToString("yyyy-MM-dd") && x["status"] == "available");
+}
+<a class="back" asp-action="Index" asp-route-tab="sellers"><partial name="_Icon" model='"arrow"' /> Sellers</a>
+<article class="card seller-profile">
+    <div class="seller-cover">
+        @if (Display.Image(seller["cover_url"]) is { } cover) { <img src="@cover" alt=""> }
+        else { <span class="logo" aria-hidden="true"></span> }
+    </div>
+    <div class="seller-profile-body">
+        <div class="profile-heading">
+            @if (Display.Image(seller["avatar_url"]) is { } image) { <img class="avatar large-avatar" src="@image" alt=""> }
+            else { <span class="avatar large-avatar solid">@seller["business_name"].FirstOrDefault()</span> }
+            <div><h1>@seller["business_name"]</h1>
+                <partial name="_Status" model='"verified"' />
+                @if (seller["average_rating"].Length > 0) { <span class="rating"><b class="star">★</b> @seller["average_rating"] (@seller["review_count"] reviews)</span> }
+            </div>
+            @if (Model.CanFollow)
+            {
+                <form asp-action="Follow" asp-route-id="@seller.Id" method="post">
+                    <button class="button soft small" name="follow" value="@(!Model.Following ? "true" : "false")">@(Model.Following ? "Unfollow" : "Follow")</button>
+                </form>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="button soft small" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Log in to follow</a>
+            }
+        </div>
+        @if (active is not null) { <p><span class="badge green">✓ Selling today · @active["area"] until @Display.Time(active["end_time"])</span></p> }
+        <p>@seller["description"]</p>
+        @if (seller["contact_info"].Length > 0) { <p><strong>Contact</strong> · @seller["contact_info"]</p> }
+        <div class="actions">
+            @foreach (var link in Model.Socials)
+            {
+                @if (Uri.TryCreate(link["url"], UriKind.Absolute, out var destination) && destination.Scheme == "https")
+                {
+                    <a class="button soft small" href="@destination" target="_blank" rel="noopener noreferrer">@Display.Label(link["platform"])</a>
+                }
+            }
+            @if (Model.HasQr) { <a class="button outline small" asp-action="Qr" asp-route-id="@seller.Id">Pay via QR</a> }
+        </div>
+    </div>
+</article>
+<nav class="tabs" aria-label="Seller sections"><a href="#products">Products</a><a href="#schedule">Schedule</a><a href="#reviews">Reviews</a></nav>
+<section id="products">
+    <header class="section-head"><h2>Products</h2></header>
+    <div class="products-grid">
+        @foreach (var item in Model.Products) { <partial name="_ProductCard" model="item" /> }
+    </div>
+    @if (Model.Products.Count == 0) { <p class="empty">This seller has no public listings yet.</p> }
+</section>
+<section id="schedule">
+    <header class="section-head"><h2>Selling schedule</h2></header>
+    <div class="listing-grid">
+        @foreach (var item in Model.Schedules) { <partial name="_ScheduleCard" model="item" /> }
+    </div>
+    @if (Model.Schedules.Count == 0) { <p class="empty">No upcoming schedules have been posted.</p> }
+</section>
+<section id="reviews">
+    <header class="section-head"><h2>Reviews</h2></header>
+    <p class="muted">Reviews come from seller-confirmed purchases. The marketplace cannot independently verify purchases.</p>
+    @foreach (var purchase in Model.Transactions)
+    {
+        <p><a class="button primary small" asp-action="Review" asp-route-id="@seller.Id" asp-route-transaction="@purchase.Id">Rate purchase from @Display.Stamp(purchase["confirmed_at"])</a></p>
+    }
+    <div class="listing-grid">
+        @foreach (var review in Model.Reviews)
+        {
+            <article class="card padded">
+                <strong class="star">★ @review["rating"] / 5</strong>
+                <small class="muted">@Display.Stamp(review["created_at"])</small>
+                @if (review["comment"].Length > 0) { <p>@review["comment"]</p> }
+                <a class="minor" asp-action="Report" asp-route-id="@seller.Id" asp-route-reviewId="@review.Id">Report review</a>
+            </article>
+        }
+    </div>
+    @if (Model.Reviews.Count == 0) { <p class="empty">This seller has no public reviews yet.</p> }
+    <p><a class="minor" asp-action="Report" asp-route-id="@seller.Id">Report seller</a></p>
+</section>

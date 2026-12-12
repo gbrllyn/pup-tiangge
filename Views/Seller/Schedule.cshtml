@@ -1,0 +1,32 @@
+@model ScheduleForm
+@{ var item = ViewData["Item"] as Row; var id = item?.Id ?? 0; ViewData["Title"] = id > 0 ? "Edit schedule" : "Add schedule"; }
+<div class="form-shell">
+<a class="back" asp-action="Schedules"><partial name="_Icon" model='"arrow"' /> My schedules</a>
+<h1>@ViewData["Title"]</h1>
+<form asp-action="Schedule" asp-route-id="@id" method="post" enctype="multipart/form-data" class="card padded form-stack">
+    <div asp-validation-summary="All" role="alert"></div>
+    <label asp-for="SellDate"></label><input asp-for="SellDate" type="date" asp-format="{0:yyyy-MM-dd}" required>
+    <div class="form-grid">
+        <div class="field"><label asp-for="StartTime"></label><input asp-for="StartTime" type="time" asp-format="{0:HH:mm}" required></div>
+        <div class="field"><label asp-for="EndTime"></label><input asp-for="EndTime" type="time" asp-format="{0:HH:mm}" required></div>
+    </div>
+    <label asp-for="AreaId"></label><select asp-for="AreaId" required><option value="">Choose a selling area</option>
+        @foreach (var a in (List<Row>)ViewData["Areas"]!) { <option value="@a.Id">@a["name"]</option> }
+    </select>
+    <label asp-for="Stall"></label><input asp-for="Stall" placeholder="Stall 4">
+    <label asp-for="Location"></label><input asp-for="Location" placeholder="Near the Laguna sign">
+    <label asp-for="Status"></label><select asp-for="Status">
+        @foreach (var status in new[] { "scheduled", "available", "temporarily_unavailable", "finished", "cancelled" })
+        { <option value="@status">@Display.Label(status)</option> }
+    </select>
+    <fieldset class="form-stack"><legend>Products available (optional)</legend>
+        @foreach (var p in (List<Row>)ViewData["Products"]!)
+        { <label class="check"><input type="checkbox" name="ProductIds" value="@p.Id" checked="@Model.ProductIds.Contains(p.Id)"> @p["name"]</label> }
+    </fieldset>
+    <label asp-for="Announcement">Announcement (optional)</label><textarea asp-for="Announcement"></textarea>
+    @if (item is not null && Display.Image(item["promo_image_url"]) is { } image)
+    { <img class="small-preview" src="@image" alt="Current promotional image"><label class="check"><input asp-for="RemoveImage"> Remove current image</label> }
+    <label class="upload" asp-for="Image"><partial name="_Icon" model='"upload"' /><strong>Add a promotional image</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input asp-for="Image" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
+    <button class="button primary">@(id > 0 ? "Save schedule" : "Publish schedule")</button>
+</form>
+</div>

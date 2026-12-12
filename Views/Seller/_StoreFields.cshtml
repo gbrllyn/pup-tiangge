@@ -1,0 +1,19 @@
+@model StoreForm
+@{ var categories = (List<Row>)ViewData["Categories"]!; }
+<label asp-for="BusinessName"></label><input asp-for="BusinessName" required placeholder="Your shop name"><span asp-validation-for="BusinessName"></span>
+<label asp-for="CategoryId"></label><select asp-for="CategoryId" required><option value="">Choose a category</option>
+@foreach (var c in categories) { <option value="@c.Id">@c["name"]</option> }
+</select><span asp-validation-for="CategoryId"></span>
+<label asp-for="Description">Short description</label><textarea asp-for="Description" rows="3" placeholder="Tell buyers what you sell"></textarea><span asp-validation-for="Description"></span>
+<label asp-for="Contact"></label><input asp-for="Contact" placeholder="Contact details you want buyers to see"><span asp-validation-for="Contact"></span>
+<div class="form-grid">
+    <div class="field"><label asp-for="Avatar">Shop photo (optional)</label><input asp-for="Avatar" type="file" accept=".png,.jpg,.jpeg,.webp"></div>
+    <div class="field"><label asp-for="Cover">Cover photo (optional)</label><input asp-for="Cover" type="file" accept=".png,.jpg,.jpeg,.webp"></div>
+</div>
+<details class="card padded"><summary>Social links</summary>
+<div class="form-stack">
+    <label asp-for="Facebook"></label><input asp-for="Facebook" type="url" placeholder="https://facebook.com/yourshop"><span asp-validation-for="Facebook"></span>
+    <label asp-for="Instagram"></label><input asp-for="Instagram" type="url" placeholder="https://instagram.com/yourshop"><span asp-validation-for="Instagram"></span>
+    <label asp-for="TikTok"></label><input asp-for="TikTok" type="url" placeholder="https://tiktok.com/@@yourshop"><span asp-validation-for="TikTok"></span>
+</div>
+</details>

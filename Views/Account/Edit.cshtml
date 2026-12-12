@@ -1,0 +1,23 @@
+@model ProfileForm
+@{ ViewData["Title"] = "Edit account"; }
+<div class="form-shell">
+    <a class="back" asp-action="Index"><partial name="_Icon" model='"arrow"' /> Profile</a>
+    <h1>Edit account</h1>
+    <form asp-action="Edit" method="post" class="card padded form-stack">
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <label asp-for="FirstName"></label><input asp-for="FirstName" required><span asp-validation-for="FirstName"></span>
+        <label asp-for="LastName"></label><input asp-for="LastName" required><span asp-validation-for="LastName"></span>
+        <label asp-for="Email"></label><input asp-for="Email" type="email" required><span asp-validation-for="Email"></span>
+        <button class="button primary">Save account</button>
+    </form>
+    @if (!User.IsInRole("admin"))
+    {
+        <details class="card padded danger-zone">
+            <summary>Delete account</summary>
+            <form asp-action="Delete" method="post" class="form-stack">
+                <label class="check"><input type="checkbox" name="confirm" value="true" required> Permanently delete and anonymize my account</label>
+                <button class="button danger-button">Delete my account</button>
+            </form>
+        </details>
+    }
+</div>

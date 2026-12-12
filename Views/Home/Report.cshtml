@@ -1,0 +1,17 @@
+@model ReportForm
+@{ ViewData["Title"] = "Submit a report"; var seller = ViewData["Seller"] as Row; }
+<div class="form-shell">
+<a class="back" asp-action="Seller" asp-route-id="@Model.SellerId"><partial name="_Icon" model='"arrow"' /> @seller?["business_name"]</a>
+<h1>Report @(Model.ProductId.HasValue ? "listing" : Model.ReviewId.HasValue ? "review" : "seller")</h1>
+<form asp-action="Report" method="post" class="card padded form-stack">
+    <div asp-validation-summary="All" role="alert"></div>
+    <input asp-for="SellerId" type="hidden"><input asp-for="ProductId" type="hidden"><input asp-for="ReviewId" type="hidden">
+    <label asp-for="Category">Reason</label>
+    <select asp-for="Category">
+        @foreach (var reason in new[] { "misleading_spam", "inappropriate", "scam", "wrong_info", "refused_confirmation", "other" })
+        { <option value="@reason">@Display.Label(reason)</option> }
+    </select>
+    <label asp-for="Reason">What happened?</label><textarea asp-for="Reason" required></textarea>
+    <button class="button primary">Submit report</button>
+</form>
+</div>

@@ -1,0 +1,56 @@
+@{
+    var account = (Row)ViewData["Account"]!;
+    var notifications = (List<Row>)ViewData["Notifications"]!;
+    var following = (List<Row>)ViewData["Following"]!;
+    ViewData["Title"] = "Profile";
+}
+<div class="form-shell">
+    <h1>Profile</h1>
+    <div class="card seller-row">
+        <span class="avatar solid" aria-hidden="true">@account["first_name"].FirstOrDefault()@account["last_name"].FirstOrDefault()</span>
+        <div class="row-body"><strong>@account["first_name"] @account["last_name"]</strong><small>@account["email"]</small></div>
+        <a class="button soft small" asp-action="Edit">Edit</a>
+    </div>
+    <section id="notifications">
+        <header class="section-head"><h2>Notifications</h2>
+            @if (notifications.Any(x => !x.True("is_read")))
+            {
+                <form asp-action="Read" method="post"><button class="link-button">Mark all as read</button></form>
+            }
+        </header>
+        <div class="stack">
+        @foreach (var notification in notifications)
+        {
+            <article class="card seller-row @(notification.True("is_read") ? null : "unread")">
+                <span class="icon-tile"><partial name="_Icon" model='"bell"' /></span>
+                <div class="row-body"><strong>@notification["message"]</strong><small>@Display.Stamp(notification["created_at"])</small></div>
+            </article>
+        }
+        </div>
+        @if (notifications.Count == 0) { <p class="empty">You have no notifications yet.</p> }
+    </section>
+    <section>
+        <h2>Notification preferences</h2>
+        <form asp-action="Preferences" method="post" class="card padded form-stack">
+            <label class="toggle"><span>Schedule reminders and changes</span><input type="checkbox" name="schedules" value="true" checked="@account.True("notify_schedule_reminders")"></label>
+            <label class="toggle"><span>New listings and announcements</span><input type="checkbox" name="listings" value="true" checked="@account.True("notify_followed_listings")"></label>
+            <button class="button soft">Save preferences</button>
+        </form>
+    </section>
+    <section>
+        <h2>Followed sellers</h2>
+        <div class="stack">
+        @foreach (var s in following)
+        {
+            <a class="card seller-row" asp-controller="Home" asp-action="Seller" asp-route-id="@s.Id"><strong class="row-body">@s["business_name"]</strong><partial name="_Icon" model='"next"' /></a>
+        }
+        </div>
+        @if (following.Count == 0) { <p class="empty">You have no visible followed sellers.</p> }
+    </section>
+    <div class="actions">
+        @if (User.IsInRole("buyer")) { <a class="button outline" asp-controller="Seller" asp-action="Index">Apply as a seller</a> }
+        @if (User.IsInRole("seller")) { <a class="button outline" asp-controller="Seller" asp-action="Index">Seller Hub</a> }
+        @if (User.IsInRole("admin")) { <a class="button outline" asp-controller="Admin" asp-action="Index">Admin Console</a> }
+        <form asp-action="Logout" method="post"><button class="link-button">Log out</button></form>
+    </div>
+</div>

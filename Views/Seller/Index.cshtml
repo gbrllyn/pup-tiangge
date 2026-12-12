@@ -1,0 +1,85 @@
+@model SellerDashboard
+@{
+    var seller = User.IsInRole("seller");
+    var latest = Model.Applications.FirstOrDefault();
+    var pending = latest?["status"] == "pending";
+    var today = Marketplace.CampusToday().ToString("yyyy-MM-dd");
+    var next = Model.Schedules.FirstOrDefault(x => x["sell_date"] == today && x["status"] is "available" or "scheduled" or "temporarily_unavailable");
+    ViewData["Title"] = seller ? "Seller Hub" : "My application";
+}
+<div class="workspace">
+    <header class="page-head"><h1>@(seller ? "Seller Hub" : "My application")</h1>
+        @if (Model.Store is not null) { <p>@Model.Store["business_name"]</p> }</header>
+    @if (seller)
+    {
+        <div class="notice @(Model.Verified ? "success" : "warning") state-panel">
+            <div><strong>@(Model.Verified ? "Verified seller" : "Permit renewal required")</strong>
+            <div>@(Model.Verified ? "Your shop, products, and schedules are visible." : "Public listings resume after a valid renewal is approved.")</div></div>
+            @if (!pending) { <a class="button soft small" asp-action="Apply">Renew</a> }
+        </div>
+        <div class="stats">
+            <a class="card" asp-action="Products"><strong>@Model.Products.Count</strong><small>Products</small></a>
+            <a class="card" asp-action="Schedules"><strong>@Model.Schedules.Count(x => string.CompareOrdinal(x["sell_date"], today) >= 0 && x["status"] != "cancelled")</strong><small>Published schedules</small></a>
+            <a class="card" asp-controller="Home" asp-action="Seller" asp-route-id="@Model.Store?.Id"><strong>★</strong><small>Shop profile</small></a>
+        </div>
+        <section>
+            <header class="section-head"><h2>Today's booth</h2><a asp-action="Schedules">View schedules</a></header>
+            @if (next is not null)
+            {
+                <div class="card seller-row"><span class="icon-tile"><partial name="_Icon" model='"calendar"' /></span>
+                    <div class="row-body"><strong>@next["area"] · @next["stall_label"]</strong><small>@Display.Time(next["start_time"]) – @Display.Time(next["end_time"])</small></div>
+                    <partial name="_Status" model='next["status"]' />
+                </div>
+            }
+            else { <p class="empty">You have no booth scheduled for today.</p> }
+        </section>
+        @if (Model.Verified)
+        {
+            <section>
+                <h2>Quick actions</h2>
+                <div class="quick-actions">
+                    <a class="card" asp-action="Product"><partial name="_Icon" model='"plus"' /> Add product</a>
+                    <a class="card" asp-action="Schedule"><partial name="_Icon" model='"calendar"' /> Add schedule</a>
+                    <a class="card" asp-action="Confirm"><partial name="_Icon" model='"file"' /> Confirm purchase</a>
+                </div>
+            </section>
+        }
+    }
+    <section>
+        @if (seller) { <h2>Permit applications</h2> }
+        @if (latest is null)
+        {
+            <div class="card padded form-stack"><p>Submit your shop details and a campus selling permit to be reviewed by OSAS.</p>
+                <a class="button primary" asp-action="Apply">Become a seller</a>
+            </div>
+        }
+        else
+        {
+            <div class="notice @(pending || latest["status"] == "needs_correction" ? "warning" : latest["status"] == "verified" ? "success" : "info") application-state">
+                <partial name="_Status" model='latest["status"]' />
+                <h2>@(pending ? "We’re reviewing your permit" : latest["status"] == "needs_correction" ? "Please correct and resubmit" : Display.Label(latest["status"]))</h2>
+                @if (latest["admin_note"].Length > 0) { <p>@latest["admin_note"]</p> }
+                <small>@Display.Label(latest["type"]) application · @Display.Date(latest["submitted_at"].Split(' ')[0])</small>
+            </div>
+            <dl class="detail-list">
+                <dt>Shop</dt><dd>@Model.Store?["business_name"]</dd>
+                <dt>Permit</dt><dd>@(latest["permit_number"].Length > 0 ? latest["permit_number"] : "—")</dd>
+                <dt>Valid until</dt><dd>@Display.Date(latest["valid_until"])</dd>
+            </dl>
+            @if (Guid.TryParse(latest["file_url"], out _)) { <p><a asp-controller="Media" asp-action="Permit" asp-route-id="@latest["permit_id"]">Download my permit</a></p> }
+            @if (!pending && !seller)
+            {
+                <p><a class="button primary" asp-action="Apply">@(latest["status"] == "draft" ? "Continue draft" : "Edit & resubmit")</a></p>
+            }
+            @if (Model.Applications.Count > 1)
+            {
+                <details class="card padded"><summary>Application history</summary>
+                @foreach (var application in Model.Applications.Skip(1))
+                {
+                    <div class="history-row"><span>@Display.Label(application["type"]) · @Display.Stamp(application["submitted_at"])</span><partial name="_Status" model='application["status"]' /></div>
+                }
+                </details>
+            }
+        }
+    </section>
+</div>

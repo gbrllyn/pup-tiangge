@@ -1,0 +1,18 @@
+@model List<Row>
+@{ ViewData["Title"] = "Categories"; }
+<header class="page-head"><h1>Categories</h1></header>
+<form class="search-bar" asp-action="Categories" method="get">
+    <partial name="_Icon" model='"search"' />
+    <input name="q" value="@ViewData["Query"]" placeholder="Search a category" aria-label="Search a category">
+    <button class="button primary small">Search</button>
+</form>
+<div class="categories-page">
+    @foreach (var item in Model)
+    {
+        <a class="card category-link" asp-action="Index" asp-route-tab="products" asp-route-category="@item.Id">
+            <span class="category-icon" aria-hidden="true">@Display.Icon(item["icon"])</span>
+            <span><strong>@item["name"]</strong><small>@item["description"]</small></span>
+        </a>
+    }
+</div>
+@if (Model.Count == 0) { <p class="empty">No categories match that search.</p> }
