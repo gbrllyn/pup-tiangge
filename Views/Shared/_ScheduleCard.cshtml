@@ -1,0 +1,20 @@
+@model Row
+<article class="card schedule-card">
+    <div class="date-tile">
+        @if (DateOnly.TryParse(Model["sell_date"], out var date))
+        {
+            <span>@date.ToString("MMM").ToUpperInvariant()</span><b>@date.Day</b>
+        }
+    </div>
+    <div class="row-body">
+        <a class="row-title" asp-controller="Home" asp-action="Seller" asp-route-id="@Model["seller_id"]">@Model["business_name"]</a>
+        <small><partial name="_Icon" model='"clock"' /> @Display.Time(Model["start_time"]) – @Display.Time(Model["end_time"])</small>
+        <small><partial name="_Icon" model='"pin"' /> @Model["area"] @if (Model["stall_label"].Length > 0) { <text> · @Model["stall_label"]</text> }</small>
+        @if (Model["location_note"].Length > 0) { <small>@Model["location_note"]</small> }
+        <small class="muted">Updated @Display.Stamp(Model["updated_at"])</small>
+        @if (Model["offered"].Length > 0) { <small>Products: @Model["offered"]</small> }
+        @if (Model["announcement_text"].Length > 0) { <p>@Model["announcement_text"]</p> }
+        @if (Display.Image(Model["promo_image_url"]) is { } image) { <img class="promo" src="@image" alt="Booth announcement" loading="lazy"> }
+    </div>
+    <partial name="_Status" model='Model["status"]' />
+</article>

@@ -1,0 +1,19 @@
+@model Row
+<a class="product-card card" asp-controller="Home" asp-action="Product" asp-route-id="@Model.Id">
+    <div class="product-picture">
+        @if (Display.Image(Model["image_url"]) is { } image)
+        {
+            <img src="@image" alt="" loading="lazy" decoding="async">
+        }
+        else
+        {
+            <partial name="_Icon" model='"bag"' />
+        }
+    </div>
+    <div class="product-copy">
+        <strong>@Model["name"]</strong>
+        <b class="price">₱ @Model.Money("price").ToString("N2")</b>
+        <small><partial name="_Icon" model='"bag"' /> @Model["business_name"]</small>
+        <partial name="_Status" model='Model["availability"]' />
+    </div>
+</a>

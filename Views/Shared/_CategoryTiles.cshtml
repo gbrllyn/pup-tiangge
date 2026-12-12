@@ -1,0 +1,9 @@
+@model IEnumerable<Row>
+<div class="category-tiles">
+    @foreach (var category in Model)
+    {
+        <a class="category-tile" asp-controller="Home" asp-action="Index" asp-route-tab="products" asp-route-category="@category.Id">
+            <span aria-hidden="true">@Display.Icon(category["icon"])</span><strong>@(category["short_name"].Length == 0 ? category["name"] : category["short_name"])</strong>
+        </a>
+    }
+</div>

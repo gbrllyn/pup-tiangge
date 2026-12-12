@@ -1,0 +1,89 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var section = ViewData["Section"]?.ToString();
+    var tab = Context.Request.Query["tab"].ToString();
+    var admin = controller == "Admin";
+    var seller = controller == "Seller" && User.IsInRole("seller");
+    var bare = controller == "Account" && action is "Login" or "Register";
+    var title = ViewData["Title"]?.ToString() ?? "Marketplace";
+    var nav = admin ? new (string Label, string Icon, string Url, bool Current)[] {
+        ("Dashboard", "home", "/Admin", action == "Index"),
+        ("Queue", "file", "/Admin/List?section=applications", section == "applications" || action == "Application"),
+        ("Reports", "flag", "/Admin/List?section=reports", section == "reports" || action == "Report"),
+        ("Catalog", "grid", "/Admin/List?section=categories", section is "categories" or "areas" or "products" or "schedules" or "sellers"),
+        ("Users", "user", "/Admin/List?section=users", section == "users")
+    } : seller ? new (string Label, string Icon, string Url, bool Current)[] {
+        ("Overview", "home", "/Seller", action == "Index"), ("Products", "bag", "/Seller/Products", action is "Product" or "Products"),
+        ("Schedules", "calendar", "/Seller/Schedules", action is "Schedule" or "Schedules"),
+        ("QR & links", "qr", "/Seller/Store", action == "Store"), ("Account", "user", "/Account", false)
+    } : new (string Label, string Icon, string Url, bool Current)[] {
+        ("Home", "home", "/", controller == "Home" && action == "Index" && Context.Request.Query.Count == 0),
+        ("Categories", "grid", "/Home/Categories", action == "Categories"),
+        ("Schedules", "calendar", "/?tab=schedules", tab == "schedules"),
+        ("Search", "search", "/?tab=products", controller == "Home" && action == "Index" && Context.Request.Query.Count > 0 && tab != "schedules"),
+        ("Profile", "user", "/Account", controller == "Account"),
+    };
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#F6F7F9">
+    <title>@title | PUP Tiangge</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+@if (!bare)
+{
+    <header class="topbar">
+        <div class="wide bar-inner">
+            <a class="brand" href="@(admin ? "/Admin" : seller ? "/Seller" : "/")">
+                <span class="logo" aria-hidden="true"></span>
+                <span><strong>@(admin ? "Admin Console" : seller ? "Seller Hub" : "PUP Tiangge")</strong><small>@(admin ? "PUP TIANGGE · OSAS ADMIN" : seller ? "PUP TIANGGE" : "STUDENT MARKETPLACE")</small></span>
+            </a>
+            <nav class="desktop-nav" aria-label="Main navigation">
+                @foreach (var item in nav)
+                {
+                    <a class="@(item.Current ? "current" : null)" aria-current="@(item.Current ? "page" : null)" href="@item.Url">@item.Label</a>
+                }
+            </nav>
+            <div class="bar-actions">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="icon-button" href="/Account#notifications" aria-label="Notifications"><partial name="_Icon" model='"bell"' /></a>
+                    <a class="avatar avatar-small" asp-controller="Account" asp-action="Index" aria-label="Account">@User.Identity.Name?.FirstOrDefault()</a>
+                }
+                else
+                {
+                    <a class="button soft small" asp-controller="Account" asp-action="Login">Log in</a>
+                }
+            </div>
+        </div>
+    </header>
+}
+<main id="main" class="wide main @(bare ? "auth-main" : null)">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="notice success" role="status">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="notice danger" role="alert">@error</div>
+    }
+    @RenderBody()
+</main>
+@if (!bare)
+{
+    <nav class="bottom-nav" aria-label="Main navigation">
+        @foreach (var item in nav)
+        {
+            <a class="@(item.Current ? "current" : null)" aria-current="@(item.Current ? "page" : null)" href="@item.Url"><span><partial name="_Icon" model="item.Icon" /></span>@item.Label</a>
+        }
+    </nav>
+}
+</body>
+</html>

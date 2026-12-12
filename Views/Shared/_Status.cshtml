@@ -1,0 +1,12 @@
+@model string
+@{
+    var tone = Model switch {
+        "active" or "available" or "verified" or "resolved" => "green",
+        "pending" or "needs_correction" or "temporarily_unavailable" => "amber",
+        "out_of_stock" or "rejected" or "cancelled" or "suspended" or "open" or "hidden" => "red",
+        "scheduled" or "renewal" => "blue",
+        _ => "neutral"
+    };
+    var mark = tone switch { "green" => "✓", "amber" => "◷", "red" => "×", _ => "·" };
+}
+<span class="badge @tone"><span aria-hidden="true">@mark</span> @Display.Label(Model)</span>

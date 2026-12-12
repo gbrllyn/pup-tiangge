@@ -1,0 +1,24 @@
+@model Row
+<a class="card seller-row" asp-controller="Home" asp-action="Seller" asp-route-id="@Model.Id">
+    @if (Display.Image(Model["avatar_url"]) is { } image)
+    {
+        <img class="avatar" src="@image" alt="" loading="lazy">
+    }
+    else
+    {
+        <span class="avatar solid">@string.Concat(Model["business_name"].Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpperInvariant()</span>
+    }
+    <div class="row-body">
+        <strong>@Model["business_name"] <span class="verify" aria-label="Verified seller"><partial name="_Icon" model='"shield"' /></span></strong>
+        <small>@Model["category"]</small>
+        @if (Model["average_rating"].Length > 0)
+        {
+            <small><b class="star">★</b> @Model["average_rating"] <span class="muted">(@Model["review_count"] reviews)</span></small>
+        }
+        else
+        {
+            <small>No reviews yet</small>
+        }
+    </div>
+    <partial name="_Icon" model='"next"' />
+</a>
