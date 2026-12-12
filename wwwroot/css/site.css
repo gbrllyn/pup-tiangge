@@ -146,7 +146,7 @@ a.card:hover { text-decoration: none; border-color: var(--rose-line); }
 .chip.selected { background: var(--maroon); border-color: var(--maroon); color: white; }
 .category-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; max-width: 650px; }
 .category-tile { display: grid; justify-items: center; text-align: center; min-width: 0; color: var(--ink); gap: 5px; font-size: .79rem; }
-.category-tile > span, .category-icon { display: grid; place-items: center; width: clamp(43px, 11vw, 66px); aspect-ratio: 1; border-radius: 13px; background: var(--rose); font-size: 1.4rem; }
+.category-tile > span, .category-icon { display: grid; place-items: center; width: clamp(43px, 11vw, 66px); aspect-ratio: 1; border-radius: 13px; background: var(--rose); color: var(--maroon); flex-shrink: 0; }
 .category-link { display: flex; align-items: center; gap: 10px; padding: 10px; }
 .seller-row, .schedule-card { display: flex; gap: 10px; align-items: center; padding: 11px; }
 .seller-row > .icon { width: 16px; color: var(--muted); }

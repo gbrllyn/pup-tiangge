@@ -148,9 +148,4 @@ public static class Display
     public static string Time(string time) => TimeOnly.TryParse(time, out var value) ? value.ToString("h:mm tt") : time;
     public static string Stamp(string time) => DateTime.TryParse(time, out var value) ? value.ToString("MMM d, h:mm tt") : time;
     public static string? Image(string value) => Guid.TryParse(value, out var id) ? "/Media/Image/" + id : null;
-    public static string Icon(string icon) => icon switch
-    {
-        "soup" => "🍲", "shirt" => "👕", "gem" => "💎", "pencil" => "✏️", "palette" => "🎨",
-        "sparkles" => "✨", "smartphone" => "📱", "recycle" => "♻️", "printer" => "🖨️", _ => "🛍️"
-    };
 }

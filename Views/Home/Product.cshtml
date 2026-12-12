@@ -18,8 +18,8 @@
             <div class="gallery" aria-label="Additional product photos">
                 @foreach (var photo in gallery.Where(x => x["upload_id"] != Model["display_image"]))
                 {
-                    var url = Display.Image(photo["upload_id"]);
-                    <a href="@url"><img src="@url" alt="Open an additional photo of @Model["name"]" loading="lazy"></a>
+                    var photoUrl = Display.Image(photo["upload_id"]);
+                    <a href="@photoUrl"><img src="@photoUrl" alt="Open an additional photo of @Model["name"]" loading="lazy"></a>
                 }
             </div>
         }

@@ -10,7 +10,7 @@
     @foreach (var item in Model)
     {
         <a class="card category-link" asp-action="Index" asp-route-tab="products" asp-route-category="@item.Id">
-            <span class="category-icon" aria-hidden="true">@Display.Icon(item["icon"])</span>
+            <span class="category-icon" aria-hidden="true"><partial name="_Icon" model='item["icon"].Length > 0 ? item["icon"] : "bag"' /></span>
             <span><strong>@item["name"]</strong><small>@item["description"]</small></span>
         </a>
     }

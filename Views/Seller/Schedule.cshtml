@@ -14,7 +14,7 @@
         @foreach (var a in (List<Row>)ViewData["Areas"]!) { <option value="@a.Id">@a["name"]</option> }
     </select>
     <label asp-for="Stall"></label><input asp-for="Stall" placeholder="Stall 4">
-    <label asp-for="Location"></label><input asp-for="Location" placeholder="Near the Laguna sign">
+    <label asp-for="Location"></label><input asp-for="Location" placeholder="Near the PUP Lagoon sign">
     <label asp-for="Status"></label><select asp-for="Status">
         @foreach (var status in new[] { "scheduled", "available", "temporarily_unavailable", "finished", "cancelled" })
         { <option value="@status">@Display.Label(status)</option> }

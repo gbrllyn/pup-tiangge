@@ -82,7 +82,16 @@
     <section>
         <header class="section-head"><h2>Selling today at the Lagoon</h2><a asp-action="Index" asp-route-tab="schedules" asp-route-date="@today">View schedules</a></header>
         <div class="listing-grid">
-            @foreach (var item in current) { <partial name="_ScheduleCard" model="item" /> }
+            @foreach (var item in current)
+            {
+                <a class="card seller-row" asp-action="Seller" asp-route-id="@item["seller_id"]" asp-fragment="schedule">
+                    <span class="icon-tile"><partial name="_Icon" model='"calendar"' /></span>
+                    <div class="row-body"><strong>@item["business_name"]</strong>
+                        <small>@Display.Time(item["start_time"]) – @Display.Time(item["end_time"]) @if (item["stall_label"].Length > 0) { <text> · @item["stall_label"]</text> }</small>
+                    </div>
+                    <partial name="_Status" model='item["status"]' />
+                </a>
+            }
         </div>
         @if (current.Count == 0) { <p class="empty">No Lagoon schedules have been posted for today.</p> }
     </section>
