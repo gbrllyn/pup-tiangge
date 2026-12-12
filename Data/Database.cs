@@ -15,13 +15,21 @@ public sealed class Row(Dictionary<string, string> values)
 public sealed class Database
 {
     private readonly string connectionString;
+    private readonly bool usesDatabaseUrl;
 
     public Database(IConfiguration config)
     {
         connectionString = config.GetConnectionString("Tiangge") ?? "";
         if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            connectionString = config["TIANGGE_DATABASE_URL"] ?? "";
+            if (string.IsNullOrWhiteSpace(connectionString))
+                connectionString = config["DATABASE_URL"] ?? "";
+            usesDatabaseUrl = true;
+        }
+        if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException(
-                "The PostgreSQL connection is missing. Set ConnectionStrings__Tiangge as described in README.md.");
+                "The PostgreSQL connection is missing. Set TIANGGE_DATABASE_URL, DATABASE_URL, or ConnectionStrings__Tiangge.");
         Pg.Load(config["Postgres:Library"]);
     }
 
@@ -30,6 +38,9 @@ public sealed class Database
         try
         {
             using var session = new Session(connectionString);
+            if (usesDatabaseUrl && session.One("SELECT current_user = 'tiangge_app' AS app_role")?.True("app_role") != true)
+                throw new InvalidOperationException(
+                    "Configure TIANGGE_DATABASE_URL with the tiangge_app role. Use the database owner only to apply migrations.");
             if (session.One("""
                 SELECT to_regclass('public.public_products') IS NOT NULL
                    AND to_regclass('public.product_images') IS NOT NULL AS ready

@@ -1,0 +1,15 @@
+{
+  "name": "pup-tiangge",
+  "private": true,
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "build": "dotnet build Tiangge.csproj",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/start.mjs",
+    "neon:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate-neon.mjs"
+  },
+  "devDependencies": {
+    "@neon/config": "1.14.20"
+  }
+}

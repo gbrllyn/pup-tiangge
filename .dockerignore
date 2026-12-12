@@ -1,0 +1,17 @@
+**
+!Tiangge.csproj
+!Program.cs
+!appsettings.json
+!appsettings.Production.json
+!Controllers/
+!Controllers/**
+!Data/
+!Data/**
+!Models/
+!Models/**
+!Services/
+!Services/**
+!Views/
+!Views/**
+!wwwroot/
+!wwwroot/**

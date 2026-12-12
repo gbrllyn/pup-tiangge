@@ -4,7 +4,7 @@ ASP.NET Core MVC marketplace for discovering campus sellers at PUP. The app uses
 
 ## Local setup
 
-Install the .NET 8 SDK, PostgreSQL 14 or later, and its libpq client library. On Windows, add PostgreSQL’s `bin` directory to `PATH` so PowerShell can find `psql`, `createdb`, and libpq’s dependencies. On Linux, use your distribution’s libpq runtime package. The app uses libpq through a local native binding.
+Install the .NET 10 SDK, PostgreSQL 14 or later, and its libpq client library. On Windows, add PostgreSQL’s `bin` directory to `PATH` so PowerShell can find `psql`, `createdb`, and libpq’s dependencies. On Linux, use your distribution’s libpq runtime package. The app uses libpq through a local native binding.
 
 From the project root in PowerShell, run these commands against a **new development database**:
 
@@ -38,6 +38,21 @@ For settings that persist across terminals, the Development profile also reads `
 | Buyer | `marvin.bautista@pup-tiangge.test` | `Buyer@12345` |
 | Seller | `nilo.santos@pup-tiangge.test` | `Seller@12345` |
 | Admin | `admin@pup-tiangge.test` | `Admin@12345` |
+
+## Production deployment
+
+See [Deploy pup-tiangge.com with IIS](docs/DEPLOY-IIS.md) or [deploy on the Render and Neon free tiers](docs/DEPLOY-FREE.md).
+
+### Run against Neon locally
+
+After linking the Neon project and pulling the branch environment with the Neon CLI, initialize a fresh database using the [Neon database setup](docs/DEPLOY-FREE.md#1-set-up-neon). Use the CLI's direct `DATABASE_URL_UNPOOLED` for owner migrations and add a pooled `TIANGGE_DATABASE_URL` with the `tiangge_app` credentials to your local env file. Tiangge can also read `DATABASE_URL` directly when its login role is `tiangge_app`. ASP.NET Core uses libpq for the connection.
+
+```powershell
+npm run build
+npm run start
+```
+
+The start command reads `.env` and `.env.local` with Node.js 22.20 or later. Shell environment variables take precedence. An explicit `ConnectionStrings__Tiangge` overrides the URL settings. Both env files are excluded from Git.
 
 ## Workflow notes
 

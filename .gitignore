@@ -4,5 +4,9 @@ obj/
 .tools/
 .vs/
 *.user
+.env
+.env.*
 assets/
 
+.neon
+node_modules/

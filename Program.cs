@@ -16,8 +16,11 @@ if (builder.Environment.IsDevelopment())
     using var local = new ConfigurationManager();
     local.SetBasePath(builder.Environment.ContentRootPath)
         .AddJsonFile(".local/appsettings.json", optional: true);
+    var hasDatabaseUrl = !string.IsNullOrWhiteSpace(builder.Configuration["TIANGGE_DATABASE_URL"]) ||
+        !string.IsNullOrWhiteSpace(builder.Configuration["DATABASE_URL"]);
     var localSettings = local.AsEnumerable()
         .Where(setting => setting.Value is not null && builder.Configuration[setting.Key] is null)
+        .Where(setting => !hasDatabaseUrl || !setting.Key.Equals("ConnectionStrings:Tiangge", StringComparison.OrdinalIgnoreCase))
         .ToArray();
     builder.Configuration.AddInMemoryCollection(localSettings);
     if (builder.Configuration["DataProtection:KeyPath"] is { } keyPath)
@@ -31,6 +34,7 @@ builder.Services.AddHostedService<ScheduleReminders>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "Tiangge.Session";
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/Denied";
     options.ExpireTimeSpan = TimeSpan.FromHours(12);
