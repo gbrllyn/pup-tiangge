@@ -32,6 +32,7 @@ public sealed class RegisterForm : ProfileForm
     [Required, Compare(nameof(Password)), DataType(DataType.Password), Display(Name = "Confirm password")]
     public string ConfirmPassword { get; set; } = "";
     public bool AcceptTerms { get; set; }
+    public string? ReturnUrl { get; set; }
 }
 
 public sealed class LoginForm

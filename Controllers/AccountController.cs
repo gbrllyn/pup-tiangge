@@ -33,7 +33,8 @@ public sealed class AccountController(Marketplace market) : AppController(market
     }
 
     [HttpGet]
-    public IActionResult Register() => Viewer > 0 ? RedirectToAction(nameof(Index)) : View(new RegisterForm());
+    public IActionResult Register(string? returnUrl) => Viewer > 0 ? RedirectToAction(nameof(Index)) :
+        View(new RegisterForm { ReturnUrl = returnUrl });
 
     [HttpPost]
     public async Task<IActionResult> Register(RegisterForm form)
@@ -44,6 +45,8 @@ public sealed class AccountController(Marketplace market) : AppController(market
         {
             var account = Market.Register(form);
             await HttpContext.SignInAsync(account.Principal());
+            if (Url.IsLocalUrl(form.ReturnUrl))
+                return LocalRedirect(form.ReturnUrl!);
             return RedirectToAction("Index", "Home");
         }
         catch (RuleException error)

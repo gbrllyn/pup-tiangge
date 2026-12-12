@@ -317,7 +317,7 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .welcome-copy h1 {
     font-family: Orbitron, "Arial Black", "Segoe UI", sans-serif;
     color: var(--brand-gold);
-    font-size: clamp(27px, 9vw, 42px);
+    font-size: clamp(30px, 10.5vw, 44px);
     font-weight: 900;
     line-height: 1.12;
     letter-spacing: -.035em;
@@ -331,7 +331,7 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .welcome-actions .outline { color: white; background: transparent; border: 2px solid white; }
 .welcome-footer { width: min(100%, 420px); margin: auto auto 0; padding-top: clamp(36px, 9vh, 82px); text-align: center; }
 .welcome-footer img { width: 100%; height: auto; }
-.welcome-footer p { color: white; margin: 14px 0 0; font-size: .77rem; line-height: 1.65; font-variant-caps: all-small-caps; }
+.welcome-footer p { color: white; margin: 14px 0 0; font-size: .77rem; line-height: 1.65; }
 @media (min-width: 760px) {
     .products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
     .product-detail { display: grid; grid-template-columns: 1fr 1fr; }

@@ -1,10 +1,11 @@
 @model RegisterForm
 @{ ViewData["Title"] = "Create account"; }
 <div class="auth-shell">
-    <a class="back" asp-action="Login"><partial name="_Icon" model='"arrow"' /> Log in</a>
+    <a class="back" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl"><partial name="_Icon" model='"arrow"' /> Log in</a>
     <h1>Create account</h1>
     <form asp-action="Register" method="post" class="form-stack">
         <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <input asp-for="ReturnUrl" type="hidden">
         <div class="form-grid">
             <div class="field"><label asp-for="FirstName"></label><input asp-for="FirstName" autocomplete="given-name" required><span asp-validation-for="FirstName"></span></div>
             <div class="field"><label asp-for="LastName"></label><input asp-for="LastName" autocomplete="family-name" required><span asp-validation-for="LastName"></span></div>

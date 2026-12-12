@@ -68,6 +68,7 @@ app.Use(async (context, next) =>
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapControllerRoute("welcome", "", new { controller = "Home", action = "Welcome" });
 app.MapControllerRoute("marketplace", "marketplace", new { controller = "Home", action = "Index" });
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 app.Run();

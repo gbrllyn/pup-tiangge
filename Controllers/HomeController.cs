@@ -7,12 +7,20 @@ namespace Tiangge.Controllers;
 
 public sealed class HomeController(Marketplace market) : AppController(market)
 {
+    [HttpGet]
+    public IActionResult Welcome()
+    {
+        var query = Request.Query;
+        if (query.ContainsKey("tab") || query.ContainsKey("q") || query.ContainsKey("category") ||
+            query.ContainsKey("area") || query.ContainsKey("date") || query.ContainsKey("time") ||
+            query.ContainsKey("min") || query.ContainsKey("max") || query.ContainsKey("availability") ||
+            query.ContainsKey("page"))
+            return LocalRedirect(Url.RouteUrl("marketplace") + Request.QueryString.Value);
+        return View();
+    }
+
     public IActionResult Index(BrowseFilter filter)
     {
-        if (filter.Home && Request.Path == "/" && !Request.QueryString.HasValue &&
-            User.Identity?.IsAuthenticated != true)
-            return View("Welcome");
-
         if (filter.Min > filter.Max)
             ModelState.AddModelError("", "The maximum price must be at least the minimum price.");
         if (filter.Tab is not (null or "products" or "sellers" or "schedules"))
