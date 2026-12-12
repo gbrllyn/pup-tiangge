@@ -14,7 +14,8 @@ public sealed partial class Marketplace
         """;
 
     private const string ProductDetails = """
-        SELECT p.*,s.business_name,c.name AS category,c.icon
+        SELECT p.*,s.business_name,c.name AS category,c.icon,
+          coalesce(nullif(p.image_url,''), (SELECT i.upload_id::text FROM product_images i WHERE i.product_id=p.id ORDER BY i.id LIMIT 1)) AS display_image
         FROM public_products p JOIN public_seller_profiles s ON s.id=p.seller_id
         JOIN categories c ON c.id=p.category_id
         """;
@@ -113,6 +114,11 @@ public sealed partial class Marketplace
     });
 
     public Row? PublicProduct(int id) => Run(0, "guest", db => db.One(ProductDetails + " WHERE p.id=$1", id));
+
+    public List<Row> PublicGallery(int product) => Run(0, "guest", db => db.Query("""
+        SELECT i.id,i.upload_id FROM product_images i JOIN public_products p ON p.id=i.product_id
+        WHERE p.id=$1 ORDER BY i.id
+        """, product));
 
     public void Follow(int user, int seller, bool follow) => As(user, db =>
     {

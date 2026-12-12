@@ -52,6 +52,7 @@ public sealed partial class Marketplace
         WHERE u.id=$1::uuid AND u.kind='image' AND (
           (u.user_id=$2 OR ($3::boolean AND EXISTS(SELECT 1 FROM users WHERE id=$2 AND role='admin' AND status='active')))
           OR EXISTS(SELECT 1 FROM public_products p WHERE p.image_url=$1::uuid::text)
+          OR EXISTS(SELECT 1 FROM product_images i JOIN public_products p ON p.id=i.product_id WHERE i.upload_id=$1::uuid)
           OR EXISTS(SELECT 1 FROM public_seller_profiles s WHERE $1::uuid::text IN (s.avatar_url,s.cover_url))
           OR EXISTS(SELECT 1 FROM public_schedules s WHERE s.promo_image_url=$1::uuid::text))
         """, id, viewer, admin)));

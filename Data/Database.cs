@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace Tiangge.Data;
 
@@ -30,7 +28,7 @@ public sealed class Database
         using var session = new Session(connectionString);
         session.Execute("BEGIN");
         session.Execute("SET LOCAL TIME ZONE 'Asia/Manila'");
-        session.Query("SELECT set_config('app.user_id', $1, true), set_config('app.role', $2, true)",
+        session.Execute("SELECT set_config('app.user_id', $1, true) AS request_user, set_config('app.role', $2, true) AS request_role",
             userId == 0 ? "" : userId.ToString(CultureInfo.InvariantCulture), role);
         var result = work(session);
         session.Execute("COMMIT");
@@ -50,7 +48,7 @@ public sealed class Session : IDisposable
     internal Session(string connectionString)
     {
         connection = Pg.PQconnectdb(connectionString);
-        if (connection == IntPtr.Zero || Pg.PQstatus(connection) != 0)
+        if (connection == IntPtr.Zero || Pg.PQstatus(connection) != 0 || Pg.PQsetClientEncoding(connection, "UTF8") != 0)
         {
             Dispose();
             throw new InvalidOperationException("Could not connect to PostgreSQL. Check the connection settings and server.");
@@ -127,7 +125,8 @@ internal static class Pg
             if (name != "tiangge_libpq")
                 return IntPtr.Zero;
             if (!string.IsNullOrWhiteSpace(path))
-                return NativeLibrary.Load(path, assembly, DllImportSearchPath.UseDllDirectoryForDependencies);
+                return NativeLibrary.Load(Path.GetFullPath(path), assembly,
+                    DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.SafeDirectories);
             var library = OperatingSystem.IsWindows() ? "libpq.dll" :
                 OperatingSystem.IsMacOS() ? "libpq.5.dylib" : "libpq.so.5";
             return NativeLibrary.Load(library, assembly, null);
@@ -139,6 +138,8 @@ internal static class Pg
     internal static extern IntPtr PQconnectdb([MarshalAs(UnmanagedType.LPUTF8Str)] string settings);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int PQstatus(IntPtr connection);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int PQsetClientEncoding(IntPtr connection, [MarshalAs(UnmanagedType.LPUTF8Str)] string encoding);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void PQfinish(IntPtr connection);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

@@ -169,6 +169,8 @@ a.card:hover { text-decoration: none; border-color: var(--rose-line); }
 .product-detail { overflow: hidden; max-width: 850px; margin-inline: auto; }
 .product-detail .product-picture { min-height: 190px; }
 .product-detail .product-picture .icon { width: 52px; height: 52px; }
+.gallery { display: flex; gap: 8px; padding: 8px; }
+.gallery img { width: 64px; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .seller-profile { overflow: hidden; }
 .seller-cover { min-height: 106px; aspect-ratio: 3.6; max-height: 245px; background: var(--rose); display: grid; place-items: center; }
 .seller-cover img { height: 100%; width: 100%; object-fit: cover; }

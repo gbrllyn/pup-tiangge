@@ -1,5 +1,5 @@
 @model ProductForm
-@{ var item = ViewData["Item"] as Row; var id = item?.Id ?? 0; ViewData["Title"] = id > 0 ? "Edit product" : "Add product"; }
+@{ var item = ViewData["Item"] as Row; var gallery = (List<Row>)ViewData["Gallery"]!; var id = item?.Id ?? 0; ViewData["Title"] = id > 0 ? "Edit product" : "Add product"; }
 <div class="form-shell">
 <a class="back" asp-action="Products"><partial name="_Icon" model='"arrow"' /> My products</a>
 <h1>@ViewData["Title"]</h1>
@@ -9,7 +9,14 @@
     {
         <img class="small-preview" src="@image" alt="Current product photo"><label class="check"><input asp-for="RemoveImage"> Remove current photo</label>
     }
-    <label class="upload" asp-for="Image"><partial name="_Icon" model='"upload"' /><strong>Add a product photo</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input asp-for="Image" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
+    <label class="upload" asp-for="Image"><partial name="_Icon" model='"upload"' /><strong>Main product photo</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input asp-for="Image" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
+    @foreach (var photo in gallery)
+    {
+        <label class="check"><input type="checkbox" name="RemoveGalleryIds" value="@photo.Id" checked="@Model.RemoveGalleryIds.Contains(photo.Id)">
+            <img class="small-preview" src="@Display.Image(photo["upload_id"])" alt=""> Remove this photo
+        </label>
+    }
+    <label asp-for="Gallery">Additional photos (up to two)</label><input asp-for="Gallery" type="file" multiple accept=".png,.jpg,.jpeg,.webp">
     <label asp-for="Name"></label><input asp-for="Name" required>
     <div class="form-grid">
         <div class="field"><label asp-for="CategoryId"></label><select asp-for="CategoryId" required><option value="">Choose a category</option>

@@ -150,7 +150,13 @@ public sealed partial class Marketplace
         SELECT p.* FROM products p JOIN seller_profiles s ON s.id=p.seller_id WHERE s.user_id=$1 AND p.id=$2
         """, user, id));
 
-    public void SaveProduct(int user, int id, ProductForm form, Upload? image) => As(user, db =>
+    public List<Row> OwnGallery(int user, int product) => As(user, db => db.Query("""
+        SELECT i.id,i.upload_id FROM product_images i
+        JOIN products p ON p.id=i.product_id JOIN seller_profiles s ON s.id=p.seller_id
+        WHERE p.id=$1 AND s.user_id=$2 ORDER BY i.id
+        """, product, user));
+
+    public void SaveProduct(int user, int id, ProductForm form, Upload? image, IReadOnlyList<Upload> gallery) => As(user, db =>
     {
         var seller = VerifiedStore(db, user);
         Need(Availability.Contains(form.Availability), "Choose a valid availability.");
@@ -168,24 +174,35 @@ public sealed partial class Marketplace
                 """, [..values, id]);
         else
         {
-            db.Execute("""
+            id = db.One("""
                 INSERT INTO products(seller_id,category_id,name,description,price,availability,image_url)
-                VALUES($1,$2,$3,$4,$5,$6::availability_status,$7)
-                """, values);
+                VALUES($1,$2,$3,$4,$5,$6::availability_status,$7) RETURNING id
+                """, values)!.Id;
             NotifyFollowers(db, seller, "new_listing", "New product from a seller you follow: " + form.Name.Trim(), false);
         }
         if (previous != imageId)
             RemoveUpload(db, previous);
+        var current = db.Query("SELECT id,upload_id FROM product_images WHERE product_id=$1 ORDER BY id", id);
+        var remove = current.Where(x => form.RemoveGalleryIds.Contains(x.Id)).ToList();
+        Need(current.Count - remove.Count + gallery.Count <= 2, "A product can have up to two additional photos.");
+        foreach (var photo in remove)
+            RemoveUpload(db, photo["upload_id"]);
+        foreach (var photo in gallery)
+            db.Execute("INSERT INTO product_images(product_id,upload_id) VALUES($1,$2::uuid)", id, SaveUpload(db, user, "image", photo));
         return true;
     });
 
     public void RemoveProduct(int user, int id) => As(user, db =>
     {
         var product = Required(db.One("""
-            DELETE FROM products p USING seller_profiles s WHERE p.seller_id=s.id AND s.user_id=$1 AND p.id=$2
-            RETURNING p.image_url
+            SELECT p.image_url FROM products p JOIN seller_profiles s ON p.seller_id=s.id
+            WHERE s.user_id=$1 AND p.id=$2 FOR UPDATE OF p
             """, user, id), "This product is unavailable.");
+        var gallery = db.Query("SELECT upload_id FROM product_images WHERE product_id=$1", id);
+        db.Execute("DELETE FROM products WHERE id=$1", id);
         RemoveUpload(db, product["image_url"]);
+        foreach (var photo in gallery)
+            RemoveUpload(db, photo["upload_id"]);
         return true;
     });
 

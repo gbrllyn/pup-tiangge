@@ -10,7 +10,7 @@ From the project root in PowerShell, run these commands against a **new developm
 
 ```powershell
 createdb -h localhost -U postgres pup_tiangge
-./scripts/Initialize-Database.ps1 -Database pup_tiangge
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Initialize-Database.ps1 -Database pup_tiangge
 psql -h localhost -U postgres -d pup_tiangge -c '\password tiangge_app'
 ```
 

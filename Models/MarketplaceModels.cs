@@ -71,7 +71,9 @@ public sealed class ProductForm
     [Range(typeof(decimal), "0", "99999999.99")] public decimal Price { get; set; }
     [Required] public string Availability { get; set; } = "available";
     public IFormFile? Image { get; set; }
+    public IFormFile[] Gallery { get; set; } = [];
     public bool RemoveImage { get; set; }
+    public int[] RemoveGalleryIds { get; set; } = [];
 }
 
 public sealed class ScheduleForm

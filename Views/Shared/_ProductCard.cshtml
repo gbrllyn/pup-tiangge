@@ -1,7 +1,7 @@
 @model Row
 <a class="product-card card" asp-controller="Home" asp-action="Product" asp-route-id="@Model.Id">
     <div class="product-picture">
-        @if (Display.Image(Model["image_url"]) is { } image)
+        @if (Display.Image(Model["display_image"]) is { } image)
         {
             <img src="@image" alt="" loading="lazy" decoding="async">
         }

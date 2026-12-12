@@ -37,6 +37,7 @@ public sealed class HomeController(Marketplace market) : AppController(market)
         if (product is null)
             return NotFound();
         ViewData["Seller"] = Market.PublicSeller(product.Int("seller_id"), Viewer);
+        ViewData["Gallery"] = Market.PublicGallery(id);
         return View(product);
     }
 

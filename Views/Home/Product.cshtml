@@ -2,14 +2,27 @@
 @{
     ViewData["Title"] = Model["name"];
     var seller = (SellerPage?)ViewData["Seller"];
+    var gallery = (List<Row>)ViewData["Gallery"]!;
     var current = seller?.Schedules.FirstOrDefault(x => x["sell_date"] == Marketplace.CampusToday().ToString("yyyy-MM-dd") && x["status"] == "available");
     var facebook = seller?.Socials.FirstOrDefault(x => x["platform"] == "facebook");
 }
 <a class="back" asp-action="Seller" asp-route-id="@Model["seller_id"]"><partial name="_Icon" model='"arrow"' /> @Model["business_name"]</a>
 <article class="card product-detail">
-    <div class="product-picture">
-        @if (Display.Image(Model["image_url"]) is { } image) { <img src="@image" alt="@Model["name"]"> }
-        else { <partial name="_Icon" model='"bag"' /> }
+    <div class="product-photos">
+        <div class="product-picture">
+            @if (Display.Image(Model["display_image"]) is { } image) { <img src="@image" alt="@Model["name"]"> }
+            else { <partial name="_Icon" model='"bag"' /> }
+        </div>
+        @if (gallery.Any(x => x["upload_id"] != Model["display_image"]))
+        {
+            <div class="gallery" aria-label="Additional product photos">
+                @foreach (var photo in gallery.Where(x => x["upload_id"] != Model["display_image"]))
+                {
+                    var url = Display.Image(photo["upload_id"]);
+                    <a href="@url"><img src="@url" alt="Open an additional photo of @Model["name"]" loading="lazy"></a>
+                }
+            </div>
+        }
     </div>
     <div class="padded">
         <h1>@Model["name"]</h1>

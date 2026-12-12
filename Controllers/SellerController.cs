@@ -70,6 +70,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
             return NotFound();
         ViewData["Categories"] = Market.Reference().Categories;
         ViewData["Item"] = item;
+        ViewData["Gallery"] = Market.OwnGallery(Viewer, id);
         return View(item is null ? new ProductForm() : new ProductForm
         {
             CategoryId = item.Int("category_id"), Name = item["name"], Description = item["description"],
@@ -80,13 +81,17 @@ public sealed class SellerController(Marketplace market) : AppController(market)
     [Authorize(Roles = "seller"), HttpPost]
     public IActionResult Product(int id, ProductForm form)
     {
-        if (Save(() => Market.SaveProduct(Viewer, id, form, Marketplace.ValidateUpload(form.Image))))
+        if (form.Gallery.Length > 2)
+            ModelState.AddModelError(nameof(form.Gallery), "Choose up to two additional photos.");
+        if (Save(() => Market.SaveProduct(Viewer, id, form, Marketplace.ValidateUpload(form.Image),
+                form.Gallery.Select(file => Marketplace.ValidateUpload(file)!).ToArray())))
         {
             TempData["Success"] = id == 0 ? "Product published." : "Product updated.";
             return RedirectToAction(nameof(Products));
         }
         ViewData["Categories"] = Market.Reference().Categories;
         ViewData["Item"] = id > 0 ? Market.OwnProduct(Viewer, id) : null;
+        ViewData["Gallery"] = Market.OwnGallery(Viewer, id);
         return View(form);
     }
 
