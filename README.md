@@ -41,7 +41,7 @@ For settings that persist across terminals, the Development profile also reads `
 
 ## Production deployment
 
-See [Deploy pup-tiangge.com with IIS](docs/DEPLOY-IIS.md) or [deploy on the Render and Neon free tiers](docs/DEPLOY-FREE.md).
+See [deploy on the Render and Neon free tiers](docs/DEPLOY-FREE.md) or [deploy with IIS](docs/DEPLOY-IIS.md).
 
 ### Run against Neon locally
 

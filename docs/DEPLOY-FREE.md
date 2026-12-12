@@ -1,6 +1,6 @@
-# Deploy pup-tiangge.com on Render and Neon
+# Deploy PUP Tiangge on Render and Neon
 
-[Render's Free web service](https://render.com/docs/free) runs the .NET 10 Docker image. [Neon's Free plan](https://neon.com/docs/introduction/plans) stores the PostgreSQL records and uploads. The production domain is `pup-tiangge.com`, which requires control of that domain's DNS. The hosting, database, and HTTPS certificate can be free within the providers' allowances. Domain registration and renewal are separate.
+[Render's Free web service](https://render.com/docs/free) runs the .NET 10 Docker image and gives the app an HTTPS address ending in `onrender.com`. [Neon's Free plan](https://neon.com/docs/introduction/plans) stores the PostgreSQL records and uploads.
 
 ## 1. Set up Neon
 
@@ -32,7 +32,7 @@ For later migrations, `npm run neon:migrate` reads the direct owner URL from `DA
 
    Pick the pooled hostname for app traffic and use the direct endpoint for migrations.
 
-   For temporary preview access, add `AllowedHosts` with both `pup-tiangge.com` and the exact `onrender.com` hostname assigned by Render, separated by a semicolon. The production default accepts `pup-tiangge.com`.
+   Render sets `RENDER_EXTERNAL_HOSTNAME` automatically. Tiangge accepts that exact hostname, so you can use the free URL shown on the service page. [Render default environment variables](https://render.com/docs/environment-variables#render_external_hostname)
 3. Deploy and open the Welcome page. Register your first administrator's account, then run this in the SQL Editor as the owner, substituting the exact registered email:
 
    ```sql
@@ -42,9 +42,5 @@ For later migrations, `npm run neon:migrate` reads the direct owner URL from `DA
    ```
 
    In the Admin Console, create the approved categories and selling areas.
-
-## 3. Connect pup-tiangge.com
-
-In the Render service settings, add **pup-tiangge.com** under **Custom Domains**. Apply the DNS records Render shows at your domain registrar, then verify the domain in Render. Render handles HTTPS at its edge. Once the custom domain works, you can remove the temporary `AllowedHosts` override and disable the Render subdomain. [Render custom domains](https://render.com/docs/custom-domains)
 
 Render Free sleeps after 15 idle minutes. The next visit can take time to start the app, in-app schedule reminders pause while it sleeps, and users may need to sign in again after a restart because the free instance's filesystem is ephemeral. PostgreSQL records and uploaded photos, permits, and QR images remain in Neon, within its storage allowance. [Render Free limits](https://render.com/docs/free) · [Neon plan allowances](https://neon.com/docs/introduction/plans)

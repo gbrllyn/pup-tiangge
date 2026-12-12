@@ -11,6 +11,13 @@ using Tiangge.Services;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("en-PH");
 CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-PH");
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Configuration["RENDER_EXTERNAL_HOSTNAME"] is { } renderHostname &&
+    renderHostname.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase) &&
+    Uri.CheckHostName(renderHostname) == UriHostNameType.Dns)
+{
+    builder.Configuration["AllowedHosts"] = renderHostname;
+}
+
 if (builder.Environment.IsDevelopment())
 {
     using var local = new ConfigurationManager();
