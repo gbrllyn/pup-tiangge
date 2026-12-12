@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Welcome";
+    ViewData["Welcome"] = true;
+}
+<header class="welcome-header">
+    <a class="welcome-brand" href="/" aria-label="PUP Tiangge home">
+        <span class="welcome-mark" aria-hidden="true"></span>
+        <span><strong>PUP<br>TIANGGE</strong><small>Student Marketplace</small></span>
+    </a>
+    <details class="welcome-menu">
+        <summary aria-label="Open navigation menu"><partial name="_Icon" model='"menu"' /></summary>
+        <nav aria-label="Welcome navigation">
+            <a asp-route="marketplace">Marketplace</a>
+            <a asp-controller="Home" asp-action="Categories">Categories</a>
+            <a asp-route="marketplace" asp-route-tab="schedules">Schedules</a>
+            <a asp-controller="Account" asp-action="Login">Log in</a>
+        </nav>
+    </details>
+</header>
+<section class="welcome-hero" aria-labelledby="welcome-title">
+    <img class="welcome-cover" src="~/brand/lagoon-hero.png" asp-append-version="true" width="342" height="150"
+         alt="Illustration of PUP Lagoon with campus stalls and student sellers" fetchpriority="high">
+    <div class="welcome-copy">
+        <h1 id="welcome-title">PUP Tiangge <span>Marketplace</span></h1>
+        <p>PUP's official student-to-student marketplace is here! Join fellow PUPians to buy, sell, thrift, and explore original student-made products, food, arts, crafts, and academic services.</p>
+        <div class="welcome-actions">
+            <a class="button primary" asp-route="marketplace">Explore marketplace</a>
+            <a class="button outline" asp-controller="Seller" asp-action="Index">Sell your items</a>
+        </div>
+    </div>
+</section>
+<footer class="welcome-footer">
+    <img src="~/brand/sellers-strip.png" asp-append-version="true" width="342" height="88" alt="">
+    <p>Est. 2023 · PUP Sta. Mesa, Manila · puptiangge.com<br>Shop local · Support fellow PUPians</p>
+</footer>

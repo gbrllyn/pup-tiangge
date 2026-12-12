@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "My schedules"; var today = Marketplace.CampusToday().ToString("yyyy-MM-dd"); }
 <div class="workspace">
 <header class="section-head page-head"><h1>My schedules</h1>
-    @if (Model.Verified) { <a class="button primary" asp-action="Schedule">+ Add schedule</a> }
+    @if (Model.Verified) { <a class="button gold" asp-action="Schedule">+ Add schedule</a> }
 </header>
 @if (!Model.Verified) { <p class="notice warning">A valid permit is required to publish or update schedules. <a asp-action="Apply">Renew permit</a></p> }
 <nav class="tabs" aria-label="Schedule groups"><a href="#upcoming">Upcoming</a><a href="#past">Past</a></nav>

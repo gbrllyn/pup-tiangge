@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "My products"; }
 <div class="workspace">
 <header class="section-head page-head"><h1>My products</h1>
-    @if (Model.Verified) { <a class="button primary" asp-action="Product">+ Add product</a> }
+    @if (Model.Verified) { <a class="button gold" asp-action="Product">+ Add product</a> }
 </header>
 @if (!Model.Verified) { <p class="notice warning">A valid permit is required to publish or update products. <a asp-action="Apply">Renew permit</a></p> }
 <div class="stack">

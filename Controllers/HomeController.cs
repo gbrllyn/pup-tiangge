@@ -9,6 +9,10 @@ public sealed class HomeController(Marketplace market) : AppController(market)
 {
     public IActionResult Index(BrowseFilter filter)
     {
+        if (filter.Home && Request.Path == "/" && !Request.QueryString.HasValue &&
+            User.Identity?.IsAuthenticated != true)
+            return View("Welcome");
+
         if (filter.Min > filter.Max)
             ModelState.AddModelError("", "The maximum price must be at least the minimum price.");
         if (filter.Tab is not (null or "products" or "sellers" or "schedules"))

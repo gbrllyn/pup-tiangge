@@ -24,7 +24,7 @@
     <div class="search-bar">
         <partial name="_Icon" model='"search"' />
         <input name="q" value="@f.Q" aria-label="Search sellers or products" placeholder="Search sellers or products" maxlength="100">
-        <button class="button primary small" type="submit">Search</button>
+        <button class="button gold small" type="submit">Search</button>
     </div>
     @if (!home)
     {
@@ -68,7 +68,7 @@
                     @foreach (var status in new[] {"available", "unavailable", "out_of_stock"}) { <option value="@status" selected="@(f.Availability == status)">@Display.Label(status)</option> }
                 </select></label>
             </div>
-            <div class="actions"><button class="button primary">Show results</button><a class="button outline" href="@(schedule ? "/?tab=schedules" : "/?tab=products")">Reset</a></div>
+            <div class="actions"><button class="button primary">Show results</button><a class="button outline" asp-route="marketplace" asp-route-tab="@(schedule ? "schedules" : "products")">Reset</a></div>
         </details>
     }
 </form>
