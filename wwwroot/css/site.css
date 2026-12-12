@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root {
     color-scheme: light;
     --maroon: #7a0c1e;
@@ -6,6 +6,9 @@
     --rose-line: #f3d5db;
     --rose: #fbeff1;
     --gold: #f2b705;
+    --brand-gold: #f6c346;
+    --brand-gradient: linear-gradient(118deg, #e82851 0%, #8c1f3c 51%, #6a3d8f 100%);
+    --header-gradient: linear-gradient(#210a1e26, #210a1e26), var(--brand-gradient);
     --ink: #1b1b20;
     --slate: #5b6472;
     --muted: #6b778a;
@@ -41,8 +44,9 @@ img { display: block; max-width: 100%; }
 .form-shell { max-width: 580px; }
 .main section { margin-top: 24px; }
 .main section:first-child { margin-top: 0; }
-.page-head { margin-bottom: 14px; }
-.page-head p { margin-bottom: 0; }
+.page-head { margin-bottom: 14px; padding: clamp(14px, 2.8vw, 24px); border-radius: var(--radius); color: white; background: var(--header-gradient); }
+.page-head p { margin-bottom: 0; color: white; }
+.page-head > a:not(.button) { color: white; }
 .section-head, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .section-head { justify-content: space-between; margin-bottom: 12px; }
 .section-head h1, .section-head h2 { margin: 0; }
@@ -69,16 +73,17 @@ a.card:hover { text-decoration: none; border-color: var(--rose-line); }
     border-radius: 13%;
     background: #830101 url("../brand/mark.png") center 22.23% / 166.667% 175% no-repeat;
 }
-.topbar { background: var(--white); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.topbar { background: var(--header-gradient); border-bottom: 1px solid #ffffff38; position: sticky; top: 0; z-index: 5; }
 .bar-inner { min-height: 67px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .brand, .bar-actions { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.brand strong { color: #830101; font-size: 1.12rem; line-height: 1.1; display: block; font-weight: 800; }
-.brand small { font-size: .56rem; letter-spacing: .015em; white-space: nowrap; margin-top: 3px; }
+.brand strong { color: white; font-size: 1.12rem; line-height: 1.1; display: block; font-weight: 800; }
+.brand small { color: white; font-size: .56rem; letter-spacing: .015em; white-space: nowrap; margin-top: 3px; }
 .brand:hover { text-decoration: none; }
 .bar-actions { flex-shrink: 0; }
 .desktop-nav { display: flex; align-items: center; gap: 4px; }
-.desktop-nav a { color: var(--slate); font-weight: 700; padding: 8px 11px; border-radius: 999px; }
-.desktop-nav a.current { background: var(--rose); color: var(--maroon); }
+.desktop-nav a { color: white; font-weight: 700; padding: 8px 11px; border-radius: 999px; }
+.desktop-nav a.current { background: #ffffff24; }
+.topbar :focus-visible, .welcome-page :focus-visible { outline-color: var(--brand-gold); }
 .bottom-nav { display: none; }
 .icon-button, .avatar, .icon-tile {
     display: inline-grid;
@@ -115,7 +120,7 @@ a.card:hover { text-decoration: none; border-color: var(--rose-line); }
 .button:hover { filter: brightness(.96); text-decoration: none; }
 .button.primary { color: white; background: linear-gradient(105deg, #126dc7, #2082df); }
 .button.outline { background: white; border-color: var(--maroon); }
-.button.gold { color: var(--ink); background: linear-gradient(110deg, #f6b638, #ffd668); }
+.button.gold { color: #431a14; background: linear-gradient(110deg, var(--brand-gold), #ffd873); }
 .button.danger-button { background: #fff; color: #a22129; border-color: #d97378; }
 .button.small { font-size: .81rem; min-height: 34px; padding: 6px 12px; }
 .link-button { color: var(--maroon); background: none; border: 0; font-weight: 700; padding: 6px 0; }
@@ -263,17 +268,82 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .application-state h2 { margin: 6px 0; }
 .state-panel, .history-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .history-row { border-top: 1px solid var(--line); padding-block: 8px; }
-.admin-hero { border-radius: 14px; padding: 15px; color: white; background: linear-gradient(135deg, #e82851 0%, #8c1f3c 45%, #6a3d8f 100%); }
+.admin-hero { border-radius: 14px; padding: 15px; color: white; background: var(--header-gradient); }
 .admin-hero h2 { color: white; }
 .danger-zone { margin-top: 15px; color: #a22129; }
 .unread { border-color: #bbd6fc; }
 .pagination { justify-content: center; }
+.welcome-page { background: var(--brand-gradient); color: white; }
+.welcome-shell {
+    width: min(100%, 1150px);
+    min-height: 100svh;
+    margin-inline: auto;
+    padding: clamp(22px, 6.15vw, 48px) clamp(20px, 6.15vw, 48px) 26px;
+    display: flex;
+    flex-direction: column;
+}
+.welcome-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.welcome-brand { display: inline-flex; align-items: center; gap: 8px; color: white; }
+.welcome-brand:hover { text-decoration: none; }
+.welcome-mark {
+    width: 36px;
+    height: 46px;
+    background: url("../brand/mark.png") center 29% / 134px 141px no-repeat;
+    filter: grayscale(1) contrast(4);
+    mix-blend-mode: screen;
+}
+.welcome-brand strong { display: block; font-size: 1.4rem; font-weight: 800; line-height: .9; letter-spacing: -.035em; }
+.welcome-brand small { color: white; font-size: .49rem; text-transform: uppercase; line-height: 1; margin-top: 3px; }
+.welcome-menu { position: relative; z-index: 2; }
+.welcome-menu summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; list-style: none; }
+.welcome-menu summary::-webkit-details-marker { display: none; }
+.welcome-menu summary .icon { width: 29px; height: 29px; stroke-width: 2.3; }
+.welcome-menu summary:hover, .welcome-menu[open] summary { background: #ffffff24; }
+.welcome-menu nav {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    display: grid;
+    width: 180px;
+    padding: 5px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 8px 28px #210a1e40;
+}
+.welcome-menu nav a { display: block; padding: 8px 12px; border-radius: 6px; font-weight: 700; }
+.welcome-menu nav a:hover { background: var(--rose); text-decoration: none; }
+.welcome-hero { display: grid; gap: 18px; }
+.welcome-cover { width: 100%; height: auto; aspect-ratio: 342 / 150; border-radius: 14px; }
+.welcome-copy h1 {
+    font-family: Orbitron, "Arial Black", "Segoe UI", sans-serif;
+    color: var(--brand-gold);
+    font-size: clamp(27px, 9vw, 42px);
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+    text-transform: uppercase;
+    margin-bottom: 15px;
+}
+.welcome-copy h1 span { display: block; color: white; font-size: .57em; letter-spacing: 0; margin-top: 2px; }
+.welcome-copy p { color: white; font-size: 1rem; line-height: 1.58; margin-bottom: 17px; }
+.welcome-actions { display: grid; gap: 16px; }
+.welcome-actions .button { min-height: 48px; text-transform: uppercase; font-weight: 700; }
+.welcome-actions .outline { color: white; background: transparent; border: 2px solid white; }
+.welcome-footer { width: min(100%, 420px); margin: auto auto 0; padding-top: clamp(36px, 9vh, 82px); text-align: center; }
+.welcome-footer img { width: 100%; height: auto; }
+.welcome-footer p { color: white; margin: 14px 0 0; font-size: .77rem; line-height: 1.65; font-variant-caps: all-small-caps; }
 @media (min-width: 760px) {
     .products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
     .product-detail { display: grid; grid-template-columns: 1fr 1fr; }
     .product-detail .product-picture { aspect-ratio: auto; }
     .categories-page { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .main { padding-bottom: 55px; }
+    .welcome-header { margin-bottom: clamp(28px, 7vh, 90px); }
+    .welcome-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(30px, 5vw, 68px); align-items: center; }
+    .welcome-cover { grid-column: 2; grid-row: 1; }
+    .welcome-copy { grid-column: 1; grid-row: 1; }
+    .welcome-copy h1 { font-size: clamp(34px, 4.4vw, 58px); }
+    .welcome-actions { max-width: 365px; }
 }
 @media (max-width: 759px) {
     .desktop-nav { display: none; }
