@@ -1,0 +1,58 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Tiangge.Data;
+using Tiangge.Models;
+using Tiangge.Services;
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("en-PH");
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-PH");
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddSingleton<Database>();
+builder.Services.AddSingleton<PasswordHasher<string>>();
+builder.Services.AddScoped<Marketplace>();
+builder.Services.AddHostedService<ScheduleReminders>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "Tiangge.Session";
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/Denied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(12);
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var account = context.HttpContext.RequestServices.GetRequiredService<Marketplace>().Session(context.Principal!.AccountId());
+        if (account is null)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync();
+        }
+        else if (context.Principal!.Identity?.Name != account["first_name"] || !context.Principal.IsInRole(account["role"]))
+        {
+            context.ReplacePrincipal(account.Principal());
+            context.ShouldRenew = true;
+        }
+    };
+});
+var app = builder.Build();
+app.UseExceptionHandler("/Home/Error");
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+app.UseStaticFiles();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.ReferrerPolicy = "strict-origin-when-cross-origin";
+    await next();
+});
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.Run();

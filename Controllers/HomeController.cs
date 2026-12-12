@@ -1,0 +1,103 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Tiangge.Models;
+using Tiangge.Services;
+
+namespace Tiangge.Controllers;
+
+public sealed class HomeController(Marketplace market) : AppController(market)
+{
+    public IActionResult Index(BrowseFilter filter)
+    {
+        if (filter.Min > filter.Max)
+            ModelState.AddModelError("", "The maximum price must be at least the minimum price.");
+        if (filter.Tab is not (null or "products" or "sellers" or "schedules"))
+            return BadRequest();
+        if (!ModelState.IsValid)
+        {
+            filter = new BrowseFilter { Tab = filter.Tab ?? "products" };
+            ViewData["FilterError"] = "Check the search filters. The maximum price must be at least the minimum price.";
+        }
+        return View(Market.Browse(filter));
+    }
+
+    public IActionResult Categories(string? q)
+    {
+        ViewData["Query"] = q;
+        return View(Market.Reference().Categories.Where(c =>
+            string.IsNullOrWhiteSpace(q) || c["name"].Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)).ToList());
+    }
+
+    public IActionResult Seller(int id) => Market.PublicSeller(id, Viewer) is { } seller ? View(seller) : NotFound();
+    public IActionResult Product(int id) => Market.PublicProduct(id) is { } product ? View(product) : NotFound();
+
+    [Authorize]
+    public IActionResult Qr(int id)
+    {
+        var seller = Market.PublicSeller(id, Viewer);
+        return seller is { HasQr: true } ? View(seller.Seller) : NotFound();
+    }
+
+    [Authorize, HttpPost]
+    public IActionResult Follow(int id, bool follow) =>
+        BackWithResult(() => Market.Follow(Viewer, id, follow), follow ? "Seller followed." : "Seller unfollowed.", nameof(Seller), new { id });
+
+    [Authorize]
+    public IActionResult Review(int id, int transaction)
+    {
+        var seller = Market.PublicSeller(id, Viewer);
+        if (seller?.Transactions.FirstOrDefault(x => x.Id == transaction) is not { } purchase)
+            return NotFound();
+        ViewData["Seller"] = seller.Seller;
+        ViewData["Purchase"] = purchase;
+        return View(new ReviewForm());
+    }
+
+    [Authorize, HttpPost]
+    public IActionResult Review(int id, int transaction, ReviewForm form)
+    {
+        if (Save(() => Market.Review(Viewer, id, transaction, form)))
+        {
+            TempData["Success"] = "Review posted.";
+            return RedirectToAction(nameof(Seller), new { id });
+        }
+        var seller = Market.PublicSeller(id, Viewer);
+        if (seller is null)
+            return NotFound();
+        ViewData["Seller"] = seller.Seller;
+        ViewData["Purchase"] = seller.Transactions.FirstOrDefault(x => x.Id == transaction);
+        return View(form);
+    }
+
+    [Authorize]
+    public IActionResult Report(int id, int? productId, int? reviewId)
+    {
+        var seller = Market.PublicSeller(id, Viewer);
+        if (seller is null || (productId.HasValue && !seller.Products.Any(x => x.Id == productId)) ||
+            (reviewId.HasValue && !seller.Reviews.Any(x => x.Id == reviewId)))
+            return NotFound();
+        ViewData["Seller"] = seller.Seller;
+        return View(new ReportForm { SellerId = id, ProductId = productId, ReviewId = reviewId });
+    }
+
+    [Authorize, HttpPost]
+    public IActionResult Report(ReportForm form)
+    {
+        if (Save(() => Market.Report(Viewer, form)))
+        {
+            TempData["Success"] = "Report submitted for review.";
+            return RedirectToAction(nameof(Seller), new { id = form.SellerId });
+        }
+        ViewData["Seller"] = Market.PublicSeller(form.SellerId, Viewer)?.Seller;
+        return View(form);
+    }
+
+    public IActionResult Terms() => View();
+
+    [Route("Home/Error")]
+    public IActionResult Error()
+    {
+        Response.StatusCode = 500;
+        return View();
+    }
+}
