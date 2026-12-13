@@ -12,11 +12,10 @@
         @if (Model.Store is not null) { <p>@Model.Store["business_name"]</p> }</header>
     @if (seller)
     {
-        <div class="notice @(Model.Verified ? "success" : "warning") state-panel">
-            <div><strong>@(Model.Verified ? "Verified seller" : "Permit renewal required")</strong>
-            <div>@(Model.Verified ? "Your shop, products, and schedules are visible." : "Public listings resume after a valid renewal is approved.")</div></div>
-            @if (!pending) { <a ui-button="soft" class="small" asp-action="Apply">Renew</a> }
-        </div>
+        <partial name="_Toast" model='new ToastMessage(Model.Verified ? "success" : "warning",
+            Model.Verified ? "Verified seller" : "Permit renewal required",
+            Model.Verified ? "Your shop, products, and schedules are visible." : "Public listings resume after a valid renewal is approved.",
+            ActionLabel: "Renew", ActionUrl: pending ? null : Url.Action("Apply"))' />
         <div class="stats">
             <a class="card" asp-action="Products"><strong>@Model.Products.Count</strong><small>Products</small></a>
             <a class="card" asp-action="Schedules"><strong>@Model.Schedules.Count(x => string.CompareOrdinal(x["sell_date"], today) >= 0 && x["status"] != "cancelled")</strong><small>Published schedules</small></a>
@@ -55,12 +54,15 @@
         }
         else
         {
-            <div class="notice @(pending || latest["status"] == "needs_correction" ? "warning" : latest["status"] == "verified" ? "success" : "info") application-state">
+            <div class="card application-state">
                 <partial name="_Status" model='latest["status"]' />
                 <h2>@(pending ? "We’re reviewing your permit" : latest["status"] == "needs_correction" ? "Please correct and resubmit" : Display.Label(latest["status"]))</h2>
-                @if (latest["admin_note"].Length > 0) { <p>@latest["admin_note"]</p> }
                 <small>@Display.Label(latest["type"]) application · @Display.Date(latest["submitted_at"].Split(' ')[0])</small>
             </div>
+            @if (latest["admin_note"].Length > 0)
+            {
+                <partial name="_Toast" model='new ToastMessage(latest["status"] == "needs_correction" ? "warning" : "info", "Reviewer note", latest["admin_note"])' />
+            }
             <dl class="detail-list">
                 <dt>Shop</dt><dd>@Model.Store?["business_name"]</dd>
                 <dt>Permit</dt><dd>@(latest["permit_number"].Length > 0 ? latest["permit_number"] : "—")</dd>
@@ -69,7 +71,7 @@
             @if (Guid.TryParse(latest["file_url"], out _)) { <p><a asp-controller="Media" asp-action="Permit" asp-route-id="@latest["permit_id"]">Download my permit</a></p> }
             @if (!pending && !seller)
             {
-                <p><a ui-button="primary" asp-action="Apply">@(latest["status"] == "draft" ? "Continue draft" : "Edit & resubmit")</a></p>
+                <div class="form-actions"><a ui-button="primary" asp-action="Apply">@(latest["status"] == "draft" ? "Continue draft" : "Edit & resubmit")</a></div>
             }
             @if (Model.Applications.Count > 1)
             {

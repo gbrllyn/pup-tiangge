@@ -29,12 +29,12 @@
     <form method="post" class="card padded form-stack">
         <partial name="_ValidationToast" model='"All"' />
         <label for="note">Note to applicant</label><textarea id="note" name="note" maxlength="2000" placeholder="Required when requesting corrections or rejecting">@ViewData["Note"]</textarea>
-        <button ui-button="primary" name="decision" value="verified">Approve & verify seller</button>
-        <div class="actions">
+        <footer class="form-actions">
+            <button ui-button="danger-button" class="secondary-action" name="decision" value="rejected">Reject</button>
             <button ui-button="soft" name="decision" value="needs_correction">Request corrections</button>
-            <button ui-button="danger-button" name="decision" value="rejected">Reject</button>
-        </div>
+            <button ui-button="primary" name="decision" value="verified">Approve & verify seller</button>
+        </footer>
     </form>
 }
-else if (Model["admin_note"].Length > 0) { <p class="notice info">@Model["admin_note"]</p> }
+else if (Model["admin_note"].Length > 0) { <partial name="_Toast" model='new ToastMessage("info", "Reviewer note", Model["admin_note"])' /> }
 </div>

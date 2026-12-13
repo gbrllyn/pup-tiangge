@@ -15,7 +15,7 @@
     @if (section == "areas")
     {
         <label class="toggle"><span>Available for new schedules</span><input asp-for="Active"></label>
-        <p class="notice info">Existing schedules retain their selling area when an area is deactivated.</p>
+        <partial name="_Toast" model='new ToastMessage("info", "Existing schedules", "Existing schedules retain their selling area when an area is deactivated.")' />
     }
     <button ui-button="primary">Save @(section == "areas" ? "selling area" : "category")</button>
 </form>

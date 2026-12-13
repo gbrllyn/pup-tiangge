@@ -20,7 +20,7 @@
             @if (Model.CanFollow)
             {
                 <form asp-action="Follow" asp-route-id="@seller.Id" method="post">
-                    <button class="button profile-button @(Model.Following ? "is-following" : "outline")" name="follow"
+                    <button ui-button="outline" class="profile-button @(Model.Following ? "is-following" : "")" name="follow"
                             value="@(!Model.Following ? "true" : "false")" aria-label="Follow seller" aria-pressed="@(Model.Following ? "true" : "false")">
                         <partial name="_Icon" model='"heart"' /> @(Model.Following ? "Following" : "Follow")
                     </button>

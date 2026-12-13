@@ -31,5 +31,5 @@
         </div>
     </form>
 }
-else { <p class="notice info">@Model["action_taken"]</p> }
+else { <partial name="_Toast" model='new ToastMessage("info", "Report decision", Model["action_taken"])' /> }
 </div>

@@ -41,7 +41,7 @@
                 <a class="@(f.Date?.ToString("yyyy-MM-dd") == today ? "selected" : null)" asp-action="Index" asp-route-tab="schedules" asp-route-date="@today">Today</a>
                 <a class="@(f.Date is null ? "selected" : null)" asp-action="Index" asp-route-tab="schedules">Upcoming</a>
             </nav>
-            <div class="notice info">Schedules are posted by sellers and may change. Last updated times are shown below.</div>
+            <partial name="_Toast" model='new ToastMessage("info", "Seller schedules", "Schedules are posted by sellers and may change. Last updated times are shown below.")' />
         }
         <details class="filters card" open="@(f.Category.HasValue || f.Area.HasValue || f.Date.HasValue || f.Time.HasValue ||
                 f.Min.HasValue || f.Max.HasValue || f.Availability is not null)">
@@ -68,11 +68,11 @@
                     @foreach (var status in new[] {"available", "unavailable", "out_of_stock"}) { <option value="@status" selected="@(f.Availability == status)">@Display.Label(status)</option> }
                 </select></label>
             </div>
-            <div class="actions"><button ui-button="primary">Show results</button><a ui-button="outline" asp-route="marketplace" asp-route-tab="@(schedule ? "schedules" : "products")">Reset</a></div>
+            <footer class="form-actions"><a ui-button="outline" class="secondary-action" asp-route="marketplace" asp-route-tab="@(schedule ? "schedules" : "products")">Reset</a><button ui-button="primary">Show results</button></footer>
         </details>
     }
 </form>
-@if (ViewData["FilterError"] is string error) { <p class="notice danger" role="alert">@error</p> }
+@if (ViewData["FilterError"] is string error) { <partial name="_Toast" model='new ToastMessage("error", "Check your filters", error)' /> }
 @if (home)
 {
     <section>
