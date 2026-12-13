@@ -13,12 +13,14 @@ public sealed class ReviewMigrationContext(DbContextOptions<ReviewMigrationConte
         {
             review.ToTable("product_reviews", "public");
             review.Property(row => row.Id).HasColumnName("id");
+            review.Property(row => row.IsAnonymous).HasColumnName("is_anonymous").HasDefaultValue(false);
         });
     }
 
     private sealed class ReviewColumns
     {
         public int Id { get; set; }
+        public bool IsAnonymous { get; set; }
     }
 }
 

@@ -4,9 +4,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>pup-tiangge-local</UserSecretsId>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tools/ReviewMigrations/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="tools/ReviewMigrations/**/*.cs" />
     <PackageReference Include="Google.Apis.Auth" Version="1.79.0" />
     <PackageReference Include="Npgsql" Version="10.0.2" />
   </ItemGroup>

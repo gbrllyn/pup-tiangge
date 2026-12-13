@@ -4,6 +4,8 @@
     ViewData["Title"] = product["name"];
     var gallery = Model.Gallery;
     var returnUrl = Url.Action("Product", new { id = product.Id });
+    var reviewsUrl = Url.Action("ProductReviews", new { id = product.Id });
+    var signInReviews = Url.Action("Login", "Account", new { returnUrl = Url.Action("Product", new { id = product.Id, showReviews = true, writeReview = true }) + "#reviews" });
 
 }
 <a ui-button="ghost" class="back" asp-action="Seller" asp-route-id="@product["seller_id"]"><partial name="_Icon" model='"arrow"' /> @product["business_name"]</a>
@@ -24,49 +26,69 @@
             </div>
         }
     </div>
-    <div class="padded">
+    <div class="padded product-detail-copy">
         <h1>@product["name"]</h1>
         <p class="price large">₱ @product.Money("price").ToString("N2")</p>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <form asp-action="ProductLike" asp-route-id="@product.Id" method="post" class="product-like" data-product-like
-                  data-login-url="@Url.Action("Login", "Account", new { returnUrl })">
-                <input type="hidden" name="liked" value="@(Model.Likes.Liked ? "false" : "true")">
-                <button ui-button="outline" type="submit" aria-label="Like this product" aria-describedby="product-like-label"
-                        aria-pressed="@(Model.Likes.Liked ? "true" : "false")">
-                    <partial name="_Icon" model='"heart"' /> <span data-like-count aria-hidden="true">@Model.Likes.Count</span>
-                    <span id="product-like-label" class="visually-hidden" data-like-label>@Model.Likes.Count @(Model.Likes.Count == 1 ? "like" : "likes")</span>
-                </button>
-                <small data-like-error role="status"></small>
-            </form>
-        }
-        else
-        {
-            <a ui-button="outline" class="product-like" asp-controller="Account" asp-action="Login"
-               asp-route-returnUrl="@returnUrl" aria-label="Sign in to like this product, @Model.Likes.Count likes">
-                <partial name="_Icon" model='"heart"' /> @Model.Likes.Count
-            </a>
-        }
-        <partial name="_Status" model='product["availability"]' />
+        <div class="product-status-like">
+            <partial name="_Status" model='product["availability"]' />
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <form asp-action="ProductLike" asp-route-id="@product.Id" method="post" class="product-like" data-product-like
+                      data-login-url="@Url.Action("Login", "Account", new { returnUrl })">
+                    <input type="hidden" name="liked" value="@(Model.Likes.Liked ? "false" : "true")">
+                    <button ui-button="outline" type="submit" aria-label="Like this product" aria-describedby="product-like-label"
+                            aria-pressed="@(Model.Likes.Liked ? "true" : "false")">
+                        <partial name="_Icon" model='"heart"' /> <span data-like-count aria-hidden="true">@Model.Likes.Count</span>
+                        <span id="product-like-label" class="visually-hidden" data-like-label>@Model.Likes.Count @(Model.Likes.Count == 1 ? "like" : "likes")</span>
+                    </button>
+                    <small data-like-error role="status"></small>
+                </form>
+            }
+            else
+            {
+                <a ui-button="outline" class="product-like" asp-controller="Account" asp-action="Login"
+                   asp-route-returnUrl="@returnUrl" aria-label="Sign in to like this product, @Model.Likes.Count likes">
+                    <partial name="_Icon" model='"heart"' /> @Model.Likes.Count
+                </a>
+            }
+        </div>
         <p>@product["description"]</p>
         <dl class="detail-list">
             <dt>Seller</dt><dd><a asp-action="Seller" asp-route-id="@product["seller_id"]">@product["business_name"]</a></dd>
             <dt>Category</dt><dd>@product["category"]</dd>
             @if (product["area"].Length > 0) { <dt>Selling today</dt><dd>@product["area"] · @Display.Time(product["start_time"])–@Display.Time(product["end_time"])</dd> }
+            @if (product.True("has_qr"))
+            {
+                <dt>Payment</dt><dd><a asp-action="Qr" asp-route-id="@product["seller_id"]">Pay via QR</a></dd>
+            }
         </dl>
-        <div class="actions">
+        <div class="product-detail-actions">
             @if (Uri.TryCreate(product["facebook"], UriKind.Absolute, out var url) && url.Scheme == "https")
-            { <a ui-button="primary" href="@url" target="_blank" rel="noopener noreferrer">Message seller on Facebook</a> }
-            @if (product.True("has_qr")) { <a ui-button="outline" asp-action="Qr" asp-route-id="@product["seller_id"]">Pay via QR</a> }
+            {
+                <a ui-button="outline" class="product-facebook" href="@url" target="_blank" rel="noopener noreferrer">Message seller on Facebook</a>
+            }
+            <a ui-button="primary" class="product-report" asp-action="Report" asp-route-id="@product["seller_id"]"
+               asp-route-productId="@product.Id">Report listing</a>
         </div>
-        <p><a class="minor" asp-action="Report" asp-route-id="@product["seller_id"]" asp-route-productId="@product.Id">Report listing</a></p>
+        <div data-review-highlights-area aria-busy="@(Model.Reviews is null ? "true" : "false")">
+            @if (Model.Reviews is { } highlights)
+            {
+                <partial name="_ProductReviewHighlights" model="highlights" />
+            }
+            else
+            {
+                <div class="review-highlights review-highlights-skeleton" aria-hidden="true">
+                    <span></span><span></span><div><span></span><span></span></div><span></span>
+                </div>
+            }
+        </div>
     </div>
 </article>
 
 <section id="reviews" class="card padded product-reviews" aria-labelledby="product-reviews-heading">
-    <h2 id="product-reviews-heading">Reviews</h2>
-    <div data-product-reviews
-         data-reviews-url="@(Model.Reviews is null ? Url.Action("ProductReviews", new { id = product.Id }) : null)"
+    <h2 id="product-reviews-heading">Ratings &amp; Reviews</h2>
+    <div data-product-reviews data-reviews-url="@reviewsUrl" data-review-login="@signInReviews"
+         data-review-initial="@(Model.Reviews is null ? "true" : "false")"
          aria-busy="@(Model.Reviews is null ? "true" : "false")">
         @if (Model.Reviews is { } reviews)
         {
@@ -74,8 +96,10 @@
         }
         else
         {
-            <p role="status">Loading reviews…</p>
+            <p role="status" class="muted">Loading reviews…</p>
+            <div class="ratings-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
             <noscript><a asp-action="Product" asp-route-id="@product.Id" asp-route-showReviews="true" asp-fragment="reviews">Show reviews</a></noscript>
         }
     </div>
+    <p data-review-feedback role="status" hidden></p>
 </section>

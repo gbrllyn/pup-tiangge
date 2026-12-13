@@ -306,55 +306,211 @@ if (productLike) {
 }
 
 const productReviews = document.querySelector('[data-product-reviews]');
-if (productReviews) {
-    let request;
-    async function loadReviews(url, pageLink) {
-        request?.abort();
-        const active = new AbortController();
-        request = active;
-        productReviews.setAttribute('aria-busy', 'true');
-        const status = productReviews.querySelector('[data-review-page-status]');
-        if (status) {
-            status.hidden = false;
-            status.textContent = 'Loading reviews…';
-        }
-        try {
-            const response = await fetch(url, { signal: active.signal });
-            if (!response.ok) throw new Error();
-            const content = await response.text();
-            if (active.signal.aborted) return;
-            productReviews.innerHTML = content;
-            if (pageLink) {
-                const heading = document.getElementById('product-reviews-heading');
-                heading.tabIndex = -1;
-                heading.focus();
-                history.replaceState(null, '', pageLink);
-            }
-        } catch {
-            if (active.signal.aborted) return;
-            if (status) {
-                status.textContent = 'Reviews could not be loaded. Try the page link again.';
-            } else {
-                const retry = document.createElement('button');
-                retry.type = 'button';
-                retry.className = 'button outline';
-                retry.textContent = 'Retry';
-                retry.addEventListener('click', () => loadReviews(url), { once: true });
-                const message = document.createElement('p');
-                message.setAttribute('role', 'status');
-                message.textContent = 'Reviews could not be loaded.';
-                productReviews.replaceChildren(message, retry);
-            }
-        } finally {
-            if (request === active) productReviews.setAttribute('aria-busy', 'false');
+const reviewHighlights = document.querySelector('[data-review-highlights-area]');
+if (productReviews && reviewHighlights) {
+    const feedback = document.querySelector('[data-review-feedback]');
+    let opener;
+    let pagingRequest;
+    let saving = false;
+
+    function reviewFeedback(message, retry) {
+        feedback.textContent = message;
+        feedback.hidden = !message;
+        if (retry) {
+            const button = document.createElement('button');
+            button.className = 'button outline';
+            button.type = 'button';
+            button.textContent = 'Retry';
+            button.addEventListener('click', retry, { once: true });
+            feedback.append(' ', button);
         }
     }
 
-    productReviews.addEventListener('click', event => {
-        const link = event.target.closest('[data-review-page]');
+    function prepareDialog() {
+        const dialog = productReviews.querySelector('[data-review-dialog]');
+        if (!dialog) return;
+        const form = dialog.querySelector('form');
+        const comment = form.elements.namedItem('Comment');
+        const counter = dialog.querySelector('[data-review-counter]');
+        const submit = form.querySelector('[type="submit"]');
+        const lengthHelp = dialog.querySelector('[data-review-length-help]');
+        function update() {
+            const tooLong = comment.value.length > comment.maxLength;
+            counter.textContent = comment.value.length + '/' + comment.maxLength;
+            lengthHelp.hidden = !tooLong;
+            submit.disabled = saving || tooLong || !form.querySelector('input[name="Rating"]:checked');
+        }
+        form.addEventListener('input', update);
+        dialog.addEventListener('close', () => {
+            if (opener?.isConnected) opener.focus();
+            opener = undefined;
+        });
+        dialog.addEventListener('click', event => {
+            if (event.target.closest('[data-close-review]')) dialog.close();
+            if (event.target !== dialog) return;
+            const box = dialog.getBoundingClientRect();
+            if (event.clientX < box.left || event.clientX > box.right ||
+                event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+        });
+        update();
+        if (dialog.dataset.openOnLoad) dialog.showModal();
+        return update;
+    }
+
+    let updateDialog = prepareDialog();
+
+    async function fetchReviewFragments(url, signal) {
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw new Error('Reviews could not be loaded.');
+        const markup = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const highlights = markup.querySelector('[data-review-highlight-fragment]');
+        const detail = markup.querySelector('[data-review-detail-fragment]');
+        if (!highlights || !detail) throw new Error('Reviews could not be loaded.');
+        return { highlights: highlights.content, detail: detail.content };
+    }
+
+    async function refreshReviews(successMessage) {
+        pagingRequest?.abort();
+        const request = new AbortController();
+        pagingRequest = request;
+        productReviews.setAttribute('aria-busy', 'true');
+        reviewHighlights.setAttribute('aria-busy', 'true');
+        try {
+            const parts = await fetchReviewFragments(productReviews.dataset.reviewsUrl, request.signal);
+            if (request.signal.aborted) return;
+            reviewHighlights.replaceChildren(parts.highlights);
+            productReviews.replaceChildren(parts.detail);
+            updateDialog = prepareDialog();
+            reviewFeedback(successMessage || '');
+            if (successMessage) reviewHighlights.querySelector('[data-open-review]')?.focus({ preventScroll: true });
+        } catch {
+            if (request.signal.aborted) return;
+            if (!productReviews.querySelector('[data-review-content]')) {
+                productReviews.replaceChildren();
+                reviewHighlights.replaceChildren();
+            }
+            reviewFeedback(successMessage ? successMessage + ' The updated reviews could not be loaded.' :
+                'Reviews could not be loaded.', () => refreshReviews(successMessage));
+        } finally {
+            if (pagingRequest === request) {
+                productReviews.setAttribute('aria-busy', 'false');
+                reviewHighlights.setAttribute('aria-busy', 'false');
+            }
+        }
+    }
+
+    productReviews.addEventListener('submit', async event => {
+        const form = event.target;
+        if (!form.matches('[data-review-form]')) return;
+        event.preventDefault();
+        if (saving || !form.reportValidity()) return;
+        saving = true;
+        const dialog = form.closest('dialog');
+        const submit = form.querySelector('[type="submit"]');
+        const error = form.querySelector('[data-review-form-error]');
+        error.hidden = true;
+        updateDialog?.();
+        submit.textContent = 'Submitting…';
+        form.setAttribute('aria-busy', 'true');
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST', body: new URLSearchParams(new FormData(form)), headers: { Accept: 'application/json' }
+            });
+            if (response.redirected || response.status === 401) {
+                window.location.assign(productReviews.dataset.reviewLogin);
+                return;
+            }
+            if (!response.ok) {
+                const result = response.status === 422 ? await response.json() : null;
+                throw new Error(result?.message || 'Your review could not be saved. Try again.');
+            }
+            const message = form.elements.namedItem('ReviewId') ? 'Review updated.' : 'Review published.';
+            dialog.close();
+            await refreshReviews(message);
+        } catch (failure) {
+            error.textContent = failure.message === 'Failed to fetch'
+                ? 'Your review could not be saved. Check your connection and try again.' : failure.message;
+            error.hidden = false;
+        } finally {
+            saving = false;
+            form.removeAttribute('aria-busy');
+            submit.textContent = 'Submit';
+            updateDialog?.();
+        }
+    });
+
+    productReviews.addEventListener('click', async event => {
+        const link = event.target.closest('[data-review-more]');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        loadReviews(link.dataset.reviewPage, link.href);
+        if (link.getAttribute('aria-disabled') === 'true') return;
+        pagingRequest?.abort();
+        const request = new AbortController();
+        pagingRequest = request;
+        const status = productReviews.querySelector('[data-review-list-status]');
+        status.textContent = 'Loading more reviews…';
+        link.setAttribute('aria-disabled', 'true');
+        try {
+            const { detail } = await fetchReviewFragments(link.dataset.reviewMore, request.signal);
+            if (request.signal.aborted) return;
+            const items = productReviews.querySelector('[data-review-items]');
+            const seen = new Set([...items.children].map(item => item.dataset.reviewId));
+            const nextItems = [...detail.querySelector('[data-review-items]').children]
+                .filter(item => !seen.has(item.dataset.reviewId));
+            items.append(...nextItems);
+            productReviews.querySelector('[data-review-paging]').replaceWith(detail.querySelector('[data-review-paging]'));
+            status.textContent = nextItems.length ? 'More reviews loaded.' : 'You’ve reached the end of the reviews.';
+            if (nextItems[0]) {
+                nextItems[0].tabIndex = -1;
+                nextItems[0].focus({ preventScroll: true });
+            }
+        } catch {
+            if (!request.signal.aborted) status.textContent = 'More reviews could not be loaded. Try again.';
+        } finally {
+            link.removeAttribute('aria-disabled');
+        }
     });
-    if (productReviews.dataset.reviewsUrl) loadReviews(productReviews.dataset.reviewsUrl);
+
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-open-review]');
+        if (!button) return;
+        const dialog = productReviews.querySelector('[data-review-dialog]');
+        if (!dialog?.showModal || dialog.open) return;
+        opener = button;
+        dialog.showModal();
+    });
+
+    function stepReview(step) {
+        const carousel = reviewHighlights.querySelector('[data-review-carousel]');
+        const slides = [...carousel.querySelectorAll('[data-review-slide]')];
+        if (slides.length < 2) return;
+        const current = slides.findIndex(slide => !slide.hidden);
+        slides[current].hidden = true;
+        slides[(current + step + slides.length) % slides.length].hidden = false;
+    }
+
+    reviewHighlights.addEventListener('click', event => {
+        const arrow = event.target.closest('[data-review-step]');
+        if (arrow) stepReview(Number(arrow.dataset.reviewStep));
+    });
+    reviewHighlights.addEventListener('keydown', event => {
+        if (!event.target.closest('[data-review-carousel]') || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        stepReview(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+    let swipeOrigin;
+    reviewHighlights.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch' || !event.target.closest('[data-review-carousel]')) return;
+        swipeOrigin = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    });
+    reviewHighlights.addEventListener('pointerup', event => {
+        if (swipeOrigin?.id !== event.pointerId) return;
+        const dx = event.clientX - swipeOrigin.x;
+        const dy = event.clientY - swipeOrigin.y;
+        swipeOrigin = undefined;
+        if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) stepReview(dx > 0 ? -1 : 1);
+    });
+    reviewHighlights.addEventListener('pointercancel', () => { swipeOrigin = undefined; });
+
+    if (productReviews.dataset.reviewInitial === 'true') refreshReviews();
 }

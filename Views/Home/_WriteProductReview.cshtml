@@ -1,6 +1,6 @@
 @model ProductReviews
 @{
-    var signInReturn = Url.Action("Product", new { id = Model.ProductId, showReviews = true }) + "#reviews";
+    var signInReturn = Url.Action("Product", new { id = Model.ProductId, showReviews = true, writeReview = true }) + "#reviews";
 }
 @if (Model.CanReview)
 {

@@ -1,0 +1,52 @@
+﻿@model ProductReviews
+@{
+    var title = Model.HasReview ? "Edit your review" : "Rate Our Product";
+    var error = ViewData.ModelState.Values.SelectMany(value => value.Errors)
+        .Select(value => value.ErrorMessage).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+    var openOnLoad = error is not null || ViewContext.HttpContext.Request.Query["writeReview"] == "true";
+}
+<dialog class="review-dialog" data-review-dialog data-open-on-load="@(openOnLoad ? "true" : null)"
+        aria-modal="true" aria-labelledby="review-dialog-title" aria-describedby="review-dialog-description">
+    <form asp-action="SaveProductReview" asp-route-id="@Model.ProductId" method="post" data-review-form>
+        <header class="review-dialog-header">
+            <span class="review-dialog-icon" aria-hidden="true">☆</span>
+            <div><h2 id="review-dialog-title">@title</h2><p id="review-dialog-description">Provide us with feedback for the product.</p></div>
+            <button class="review-dialog-close" type="button" aria-label="Close review dialog" data-close-review>×</button>
+        </header>
+        <div class="review-dialog-body">
+            @if (Model.Draft.ReviewId is int id) { <input type="hidden" name="ReviewId" value="@id"> }
+            <fieldset class="review-rating-input">
+                <legend>Your Rating</legend>
+                <div class="review-rating-options">
+                    @for (var i = 1; i <= 5; i++)
+                    {
+                        <label>
+                            <input type="radio" name="Rating" value="@i" checked="@(Model.Draft.Rating == i)" required
+                                   aria-label="@i @(i == 1 ? "star" : "stars")">
+                            <span aria-hidden="true">★</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+            <div class="field">
+                <label for="review-product-name">Product Name</label>
+                <input id="review-product-name" value="@Model.ProductName" readonly>
+            </div>
+            <div class="field">
+                <label for="product-review-comment">Product Review <span class="muted">(Optional)</span></label>
+                <div class="review-textarea">
+                    <textarea id="product-review-comment" name="Comment" maxlength="@ProductReviewForm.CommentLimit" rows="4"
+                              aria-describedby="review-character-count" placeholder="Provide a detailed review...">@Model.Draft.Comment</textarea>
+                    <span id="review-character-count" data-review-counter>@(Model.Draft.Comment?.Length ?? 0)/@ProductReviewForm.CommentLimit</span>
+                </div>
+                <small data-review-length-help hidden>Shorten your review to 200 characters before saving.</small>
+            </div>
+            <label class="check"><input type="checkbox" name="IsAnonymous" value="true" checked="@Model.Draft.IsAnonymous"> Remain anonymous</label>
+            <p data-review-form-error class="review-form-error" role="alert" hidden="@(error is null)">@error</p>
+        </div>
+        <footer class="review-dialog-footer">
+            <button ui-button="outline" type="button" data-close-review>Cancel</button>
+            <button ui-button="primary" type="submit" disabled="@(Model.Draft.Rating is null || (Model.Draft.Comment?.Length ?? 0) > ProductReviewForm.CommentLimit)">Submit</button>
+        </footer>
+    </form>
+</dialog>
