@@ -489,7 +489,9 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .product-detail, .product-reviews { max-width: 1080px; margin-inline: auto; }
 .product-detail-copy { min-width: 0; }
 .product-status-like { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 5px 10px; }
+.product-status-like > .badge { align-self: center; }
 .product-status-like .product-like { position: relative; margin: 0; justify-content: flex-end; }
+.product-like [data-like-error]:empty { display: none; }
 .product-like [data-like-error]:not(:empty) { position: absolute; right: 0; z-index: 1; top: 100%; width: 230px; padding: 6px; background: white; }
 .product-detail-actions { display: flex; align-items: stretch; gap: 8px; margin-block: 14px; }
 .product-detail-actions .button { flex: auto; min-width: 0; font-size: .88rem; text-align: center; }
