@@ -1,0 +1,19 @@
+@model IReadOnlyList<NavItem>
+@{
+    var active = Array.FindIndex(Model.ToArray(), item => item.Current);
+}
+<nav class="bottom-nav @(active >= 0 ? "has-current" : "")" aria-label="Main navigation"
+     data-bottom-nav data-current="@active" style="--tab-count: @Model.Count; --tab-index: @Math.Max(active, 0)">
+    <div class="bottom-nav-art" aria-hidden="true">
+        <div class="bottom-nav-surface"></div>
+    </div>
+    <span class="bottom-nav-bubble" aria-hidden="true"></span>
+    @foreach (var item in Model)
+    {
+        <a class="bottom-nav-item @(item.Current ? "current" : null)" aria-current="@(item.Current ? "page" : null)" href="@item.Url">
+            <span class="bottom-nav-icon"><partial name="_Icon" model="item.Icon" /></span>
+            <span class="bottom-nav-label">@item.Label</span>
+        </a>
+    }
+    <span class="home-indicator" aria-hidden="true"></span>
+</nav>

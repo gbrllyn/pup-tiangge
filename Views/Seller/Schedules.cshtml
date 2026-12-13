@@ -2,9 +2,9 @@
 @{ ViewData["Title"] = "My schedules"; var today = Marketplace.CampusToday().ToString("yyyy-MM-dd"); }
 <div class="workspace">
 <header class="section-head page-head"><h1>My schedules</h1>
-    @if (Model.Verified) { <a class="button gold" asp-action="Schedule">+ Add schedule</a> }
+    @if (Model.Verified) { <a ui-button="gold" asp-action="Schedule">+ Add schedule</a> }
 </header>
-@if (!Model.Verified) { <p class="notice warning">A valid permit is required to publish or update schedules. <a asp-action="Apply">Renew permit</a></p> }
+@if (!Model.Verified) { <partial name="_Toast" model='new ToastMessage("warning", "Permit renewal required", "A valid permit is required to publish or update schedules.", ActionLabel: "Renew permit", ActionUrl: Url.Action("Apply"))' /> }
 <nav class="tabs" aria-label="Schedule groups"><a href="#upcoming">Upcoming</a><a href="#past">Past</a></nav>
 @foreach (var group in new[] { "upcoming", "past" })
 {
@@ -24,7 +24,7 @@
                 <partial name="_Status" model='s["status"]' />
                 @if (group == "upcoming" && s["status"] != "cancelled")
                 {
-                    <form asp-action="CancelSchedule" asp-route-id="@s.Id" method="post" data-confirm="Cancel this published schedule?"><button class="link-button">Cancel</button></form>
+                    <form asp-action="CancelSchedule" asp-route-id="@s.Id" method="post" data-confirm="Cancel this published schedule?"><button ui-button="ghost">Cancel</button></form>
                 }
             </article>
         }

@@ -41,6 +41,8 @@ For later migrations, `npm run neon:migrate` reads the direct owner URL from `DA
    RETURNING id;
    ```
 
-   In the Admin Console, create the approved categories and selling areas.
+   Sign in with that account to open the Admin Console. The production migrations install the default categories. Use **Catalog** to manage categories and selling areas. Keep the development demo account out of production.
+
+4. For Google sign-in, add the Render HTTPS origin and any custom Tiangge domain to the web client's authorized JavaScript origins. Set `Authentication__Google__ClientId` in Render's Environment settings. [Google sign-in setup](../README.md#google-sign-in)
 
 Render Free sleeps after 15 idle minutes. The next visit can take time to start the app, in-app schedule reminders pause while it sleeps, and users may need to sign in again after a restart because the free instance's filesystem is ephemeral. PostgreSQL records and uploaded photos, permits, and QR images remain in Neon, within its storage allowance. [Render Free limits](https://render.com/docs/free) · [Neon plan allowances](https://neon.com/docs/introduction/plans)

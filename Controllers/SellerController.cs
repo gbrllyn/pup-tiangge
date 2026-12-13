@@ -14,7 +14,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
     public IActionResult Index() => View(Market.Dashboard(Viewer));
 
     [Authorize(Roles = Member), HttpGet]
-    public IActionResult Apply()
+    public IActionResult Apply(int? categoryId)
     {
         var dashboard = Market.Dashboard(Viewer);
         var application = dashboard.Applications.FirstOrDefault(a => a["status"] is "draft" or "pending" or "needs_correction");
@@ -22,6 +22,9 @@ public sealed class SellerController(Marketplace market) : AppController(market)
             return RedirectToAction(nameof(Index));
         var store = Market.Store(Viewer);
         SetApplication(application);
+        if (store.CategoryId == 0 && categoryId is int selected &&
+            ((List<Tiangge.Data.Row>)ViewData["Categories"]!).Any(category => category.Id == selected))
+            store.CategoryId = selected;
         return View(new ApplicationForm
         {
             BusinessName = store.BusinessName, CategoryId = store.CategoryId, Description = store.Description,

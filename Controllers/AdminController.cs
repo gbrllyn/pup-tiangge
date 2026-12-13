@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Tiangge.Data;
 using Tiangge.Models;
 using Tiangge.Services;
 
@@ -60,6 +61,39 @@ public sealed class AdminController(Marketplace market) : AppController(market)
     [HttpPost]
     public IActionResult UserStatus(int id, bool suspend) =>
         BackWithResult(() => Market.ChangeUser(Viewer, id, suspend), "Account status updated.", nameof(List), new { section = "users" });
+
+    [HttpGet]
+    public IActionResult EditUser(int id)
+    {
+        var account = Market.AdminAccount(Viewer, id);
+        return account is null ? NotFound() : EditUserView(account, new AdminAccountForm
+        {
+            FirstName = account["first_name"], LastName = account["last_name"], Email = account["email"]
+        });
+    }
+
+    [HttpPost]
+    public IActionResult EditUser(int id, AdminAccountForm form)
+    {
+        if (Save(() => Market.AdminUpdateAccount(Viewer, id, form)))
+        {
+            TempData["Success"] = "Account updated.";
+            return RedirectToAction(nameof(List), new { section = "users" });
+        }
+        var account = Market.AdminAccount(Viewer, id);
+        return account is null ? NotFound() : EditUserView(account, form);
+    }
+
+    private ViewResult EditUserView(Row account, AdminAccountForm form)
+    {
+        ViewData["Account"] = account;
+        ViewData["Section"] = "users";
+        return View("EditUser", form);
+    }
+
+    [HttpPost]
+    public IActionResult DeleteUser(int id) =>
+        BackWithResult(() => Market.AdminDeleteAccount(Viewer, id), "Account deleted.", nameof(List), new { section = "users" });
 
     [HttpPost]
     public IActionResult Moderate(string section, int id, bool hide)

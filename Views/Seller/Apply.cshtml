@@ -8,17 +8,17 @@
 <div class="form-shell">
 <a class="back" asp-action="Index"><partial name="_Icon" model='"arrow"' /> My application</a>
 <h1>@ViewData["Title"]</h1>
-@if (correcting) { <p class="notice warning">@application?["admin_note"]</p> }
+@if (correcting) { <partial name="_Toast" model='new ToastMessage("warning", "Corrections requested", application!["admin_note"])' /> }
 <form asp-action="Apply" method="post" enctype="multipart/form-data" class="card padded form-stack" data-wizard="@(!renewal && ViewData.ModelState.IsValid ? "true" : "false")">
-    <div asp-validation-summary="All" role="alert"></div>
+    <partial name="_ValidationToast" model='"All"' />
     @if (!renewal)
     {
         <ol class="steps"><li data-step-label="0">Shop details</li><li data-step-label="1">Upload permit</li></ol>
         <section class="form-stack wizard-step" data-step="0">
             <h2>Tell buyers about your shop</h2>
             <partial name="_StoreFields" model="Model" />
-            <p class="notice info">Your shop stays private until an administrator approves your application.</p>
-            <button type="button" class="button primary wizard-only" data-next>Continue</button>
+            <partial name="_Toast" model='new ToastMessage("info", "Shop visibility", "Your shop stays private until an administrator approves your application.")' />
+            <footer class="form-actions"><button type="button" ui-button="primary" class="wizard-only" data-next>Continue</button></footer>
         </section>
     }
     <section class="form-stack wizard-step" data-step="1">
@@ -32,10 +32,12 @@
             <div class="field"><label asp-for="ValidFrom"></label><input asp-for="ValidFrom" type="date" asp-format="{0:yyyy-MM-dd}"></div>
             <div class="field"><label asp-for="ValidUntil"></label><input asp-for="ValidUntil" type="date" asp-format="{0:yyyy-MM-dd}"></div>
         </div>
-        <p class="notice warning">Only you and authorized administrators can open your permit.</p>
-        <button class="button primary" name="Draft" value="false">Submit application</button>
-        @if (!correcting) { <button class="link-button" name="Draft" value="true">Save draft</button> }
-        @if (!renewal) { <button type="button" class="button outline wizard-only" data-prev>Back to shop details</button> }
+        <partial name="_Toast" model='new ToastMessage("info", "Private permit", "Only you and authorized administrators can open your permit.")' />
+        <footer class="form-actions">
+            @if (!renewal) { <button type="button" ui-button="outline" class="wizard-only secondary-action" data-prev>Back to shop details</button> }
+            @if (!correcting) { <button ui-button="ghost" name="Draft" value="true">Save draft</button> }
+            <button ui-button="primary" name="Draft" value="false">Submit application</button>
+        </footer>
     </section>
 </form>
 </div>

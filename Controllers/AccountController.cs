@@ -6,7 +6,7 @@ using Tiangge.Services;
 
 namespace Tiangge.Controllers;
 
-public sealed class AccountController(Marketplace market) : AppController(market)
+public sealed partial class AccountController(Marketplace market, IConfiguration configuration) : AppController(market)
 {
     [HttpGet]
     public IActionResult Login(string? returnUrl) => Viewer > 0 ? RedirectToAction(nameof(Index)) :
@@ -17,15 +17,7 @@ public sealed class AccountController(Marketplace market) : AppController(market
     {
         if (ModelState.IsValid && Market.Authenticate(form) is { } account)
         {
-            await HttpContext.SignInAsync(account.Principal());
-            if (Url.IsLocalUrl(form.ReturnUrl))
-                return LocalRedirect(form.ReturnUrl!);
-            return account["role"] switch
-            {
-                "admin" => RedirectToAction("Index", "Admin"),
-                "seller" => RedirectToAction("Index", "Seller"),
-                _ => RedirectToAction("Index", "Home")
-            };
+            return await SignIn(account, form.ReturnUrl);
         }
         if (ModelState.IsValid)
             ModelState.AddModelError("", "Check your email and password and try again.");
@@ -33,18 +25,29 @@ public sealed class AccountController(Marketplace market) : AppController(market
     }
 
     [HttpGet]
-    public IActionResult Register(string? returnUrl) => Viewer > 0 ? RedirectToAction(nameof(Index)) :
-        View(new RegisterForm { ReturnUrl = returnUrl });
+    public IActionResult Register(string? returnUrl, bool seller = false)
+    {
+        if (Viewer > 0)
+            return seller && !IsAdmin ? RedirectToAction("Apply", "Seller") : RedirectToAction(nameof(Index));
+        return RegistrationView(new RegisterForm { ReturnUrl = returnUrl, Seller = seller });
+    }
 
     [HttpPost]
     public async Task<IActionResult> Register(RegisterForm form)
     {
+        if (Viewer > 0)
+            return RedirectToAction(nameof(Index));
+        var categories = form.Seller ? Market.Reference().Categories : null;
+        if (categories is not null && categories.All(category => category.Id != form.CategoryId))
+            ModelState.AddModelError(nameof(form.CategoryId), "Choose a primary category.");
         if (!ModelState.IsValid)
-            return View(form);
+            return RegistrationView(form, categories);
         try
         {
             var account = Market.Register(form);
             await HttpContext.SignInAsync(account.Principal());
+            if (form.Seller)
+                return RedirectToAction("Apply", "Seller", new { categoryId = form.CategoryId });
             if (Url.IsLocalUrl(form.ReturnUrl))
                 return LocalRedirect(form.ReturnUrl!);
             return RedirectToAction("Index", "Home");
@@ -52,14 +55,33 @@ public sealed class AccountController(Marketplace market) : AppController(market
         catch (RuleException error)
         {
             ModelState.AddModelError("", error.Message);
-            return View(form);
+            return RegistrationView(form, categories);
         }
+    }
+
+    private ViewResult RegistrationView(RegisterForm form, List<Tiangge.Data.Row>? categories = null)
+    {
+        if (form.Seller)
+            ViewData["Categories"] = categories ?? Market.Reference().Categories;
+        return View(nameof(Register), form);
+    }
+
+    private async Task<IActionResult> SignIn(Tiangge.Data.Row account, string? returnUrl)
+    {
+        await HttpContext.SignInAsync(account.Principal());
+        if (account["role"] == "admin")
+            return RedirectToAction("Index", "Admin");
+        if (Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl!);
+        return account["role"] == "seller" ? RedirectToAction("Index", "Seller") : RedirectToAction("Index", "Home");
     }
 
     [Authorize, HttpPost]
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync();
+        await HttpContext.SignOutAsync(GoogleRegistrationScheme);
+        PauseGoogleAutoSignIn();
         return RedirectToAction("Index", "Home");
     }
 
@@ -112,6 +134,7 @@ public sealed class AccountController(Marketplace market) : AppController(market
             return RedirectToAction(nameof(Edit));
         }
         await HttpContext.SignOutAsync();
+        PauseGoogleAutoSignIn();
         TempData["Success"] = "Your account has been deleted.";
         return RedirectToAction("Index", "Home");
     }

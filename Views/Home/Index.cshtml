@@ -24,7 +24,7 @@
     <div class="search-bar">
         <partial name="_Icon" model='"search"' />
         <input name="q" value="@f.Q" aria-label="Search sellers or products" placeholder="Search sellers or products" maxlength="100">
-        <button class="button gold small" type="submit">Search</button>
+        <button ui-button="gold" class="small" type="submit">Search</button>
     </div>
     @if (!home)
     {
@@ -68,7 +68,7 @@
                     @foreach (var status in new[] {"available", "unavailable", "out_of_stock"}) { <option value="@status" selected="@(f.Availability == status)">@Display.Label(status)</option> }
                 </select></label>
             </div>
-            <div class="actions"><button class="button primary">Show results</button><a class="button outline" asp-route="marketplace" asp-route-tab="@(schedule ? "schedules" : "products")">Reset</a></div>
+            <div class="actions"><button ui-button="primary">Show results</button><a ui-button="outline" asp-route="marketplace" asp-route-tab="@(schedule ? "schedules" : "products")">Reset</a></div>
         </details>
     }
 </form>
@@ -134,8 +134,8 @@ else
 @if (!home && (f.Page > 1 || Model.HasMore))
 {
     <nav class="actions pagination" aria-label="Result pages">
-        @if (f.Page > 1) { <a class="button outline" href="@BrowseUrl(f.Tab ?? "products", f.Page - 1)">Previous</a> }
+        @if (f.Page > 1) { <a ui-button="outline" href="@BrowseUrl(f.Tab ?? "products", f.Page - 1)">Previous</a> }
         <span>Page @f.Page</span>
-        @if (Model.HasMore && f.Page < 100000) { <a class="button outline" href="@BrowseUrl(f.Tab ?? "products", f.Page + 1)">Next</a> }
+        @if (Model.HasMore && f.Page < 100000) { <a ui-button="outline" href="@BrowseUrl(f.Tab ?? "products", f.Page + 1)">Next</a> }
     </nav>
 }

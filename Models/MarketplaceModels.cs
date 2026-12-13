@@ -10,12 +10,14 @@ public static class Accounts
     public static int AccountId(this ClaimsPrincipal principal) =>
         int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
     public static string AccountRole(this ClaimsPrincipal principal) => principal.FindFirstValue(ClaimTypes.Role) ?? "guest";
+    public static string SessionVersion(this ClaimsPrincipal principal) => principal.FindFirstValue("session_version") ?? "0";
 
     public static ClaimsPrincipal Principal(this Row account) => new(new ClaimsIdentity(
     [
         new(ClaimTypes.NameIdentifier, account.Id.ToString(CultureInfo.InvariantCulture)),
         new(ClaimTypes.Name, account["first_name"]),
-        new(ClaimTypes.Role, account["role"])
+        new(ClaimTypes.Role, account["role"]),
+        new("session_version", account["session_version"])
     ], "Cookies"));
 }
 
@@ -33,6 +35,21 @@ public sealed class RegisterForm : ProfileForm
     public string ConfirmPassword { get; set; } = "";
     public bool AcceptTerms { get; set; }
     public string? ReturnUrl { get; set; }
+    public bool Seller { get; set; }
+    [Display(Name = "Primary category")] public int? CategoryId { get; set; }
+}
+
+public sealed class AdminAccountForm : ProfileForm
+{
+    [StringLength(72, MinimumLength = 10), DataType(DataType.Password), Display(Name = "New password")]
+    public string? NewPassword { get; set; }
+}
+
+public sealed class GoogleRegistrationForm
+{
+    [Required, StringLength(50), Display(Name = "First name")] public string FirstName { get; set; } = "";
+    [Required, StringLength(50), Display(Name = "Last name")] public string LastName { get; set; } = "";
+    public bool AcceptTerms { get; set; }
 }
 
 public sealed class LoginForm

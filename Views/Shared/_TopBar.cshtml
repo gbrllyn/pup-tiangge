@@ -1,0 +1,49 @@
+@model TopBarModel
+<header class="topbar @(Model.Welcome ? "welcome-header" : null)">
+    <div class="bar-inner">
+        <a class="brand" href="@Model.HomeUrl" aria-label="PUP Tiangge home">
+            <span class="logo" aria-hidden="true"></span>
+            <strong>@Model.Title</strong>
+        </a>
+        @if (Model.Items.Count > 0)
+        {
+            <nav class="desktop-nav" aria-label="Main navigation">
+                @foreach (var item in Model.Items)
+                {
+                    <a class="@(item.Current ? "current" : null)" aria-current="@(item.Current ? "page" : null)" href="@item.Url">@item.Label</a>
+                }
+            </nav>
+        }
+        <div class="bar-actions">
+            @if (Model.Welcome)
+            {
+                <details class="welcome-menu">
+                    <summary ui-button="icon-button" aria-label="Navigation menu"><partial name="_Icon" model='"menu"' /></summary>
+                    <nav aria-label="Welcome navigation">
+                        <a asp-route="marketplace">Marketplace</a>
+                        <a asp-controller="Home" asp-action="Categories">Categories</a>
+                        <a asp-route="marketplace" asp-route-tab="schedules">Schedules</a>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a asp-controller="Account" asp-action="Index">Profile</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login">Log in</a>
+                        }
+                    </nav>
+                </details>
+            }
+            else if (User.Identity?.IsAuthenticated == true)
+            {
+                <a ui-button="icon-button" href="/Account#notifications" aria-label="Notifications"><partial name="_Icon" model='"bell"' /></a>
+                <a ui-button="icon-button" asp-controller="Account" asp-action="Index" aria-label="Account"><partial name="_Icon" model='"user"' /></a>
+            }
+            else if (!Model.AuthScreen)
+            {
+                <a ui-button="icon-button" href="/marketplace?tab=products" aria-label="Search"><partial name="_Icon" model='"search"' /></a>
+                <a ui-button="outline" asp-controller="Account" asp-action="Login">Log in</a>
+            }
+        </div>
+    </div>
+</header>

@@ -8,7 +8,7 @@
 <a class="back" asp-action="List" asp-route-section="@(section)"><partial name="_Icon" model='"arrow"' /> Catalog</a>
 <h1>@ViewData["Title"]</h1>
 <form asp-action="Catalog" asp-route-section="@(section)" asp-route-id="@id" method="post" class="card padded form-stack">
-    <div asp-validation-summary="All" role="alert"></div>
+    <partial name="_ValidationToast" model='"All"' />
     <label asp-for="Name"></label><input asp-for="Name" required>
     @if (section == "categories") { <label asp-for="ShortName">Short label</label><input asp-for="ShortName"> }
     <label asp-for="Description"></label><textarea asp-for="Description"></textarea>
@@ -17,6 +17,6 @@
         <label class="toggle"><span>Available for new schedules</span><input asp-for="Active"></label>
         <p class="notice info">Existing schedules retain their selling area when an area is deactivated.</p>
     }
-    <button class="button primary">Save @(section == "areas" ? "selling area" : "category")</button>
+    <button ui-button="primary">Save @(section == "areas" ? "selling area" : "category")</button>
 </form>
 </div>

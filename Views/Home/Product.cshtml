@@ -36,8 +36,8 @@
         </dl>
         <div class="actions">
             @if (facebook is not null && Uri.TryCreate(facebook["url"], UriKind.Absolute, out var url) && url.Scheme == "https")
-            { <a class="button primary" href="@url" target="_blank" rel="noopener noreferrer">Message seller on Facebook</a> }
-            @if (seller?.HasQr == true) { <a class="button outline" asp-action="Qr" asp-route-id="@Model["seller_id"]">Pay via QR</a> }
+            { <a ui-button="primary" href="@url" target="_blank" rel="noopener noreferrer">Message seller on Facebook</a> }
+            @if (seller?.HasQr == true) { <a ui-button="outline" asp-action="Qr" asp-route-id="@Model["seller_id"]">Pay via QR</a> }
         </div>
         <p><a class="minor" asp-action="Report" asp-route-id="@Model["seller_id"]" asp-route-productId="@Model.Id">Report listing</a></p>
     </div>

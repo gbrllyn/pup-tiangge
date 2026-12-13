@@ -17,9 +17,10 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
 
     private T As<T>(int id, Func<Session, T> work) => Run(id, "member", work);
 
-    private T Admin<T>(int id, Func<Session, T> work) => Run(id, "admin", db =>
+    private T Admin<T>(int id, Func<Session, T> work, bool updateActor = false) => Run(id, "admin", db =>
     {
-        Need(db.One("SELECT id FROM users WHERE id=$1 AND role='admin' AND status='active' FOR SHARE", id) is not null,
+        var actorQuery = "SELECT id FROM users WHERE id=$1 AND role='admin' AND status='active'";
+        Need(db.One(actorQuery + (updateActor ? " FOR UPDATE" : " FOR SHARE"), id) is not null,
             "Administrator access is required.");
         return work(db);
     });
@@ -39,14 +40,16 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
     public (List<Row> Categories, List<Row> Areas) Reference() => Run(0, "guest", db => (Categories(db), Areas(db)));
 
     public Row? Session(int id) => Run(id, "member", db =>
-        db.One("SELECT id, first_name, role FROM users WHERE id=$1 AND status='active'", id));
+        db.One("SELECT id, first_name, role, session_version FROM users WHERE id=$1 AND status='active'", id));
 
     public Row? Authenticate(LoginForm form) => Run(0, "guest", db =>
     {
-        var account = db.One("SELECT id, first_name, role, password_hash FROM users WHERE lower(email)=$1 AND status='active'", Email(form.Email));
+        var account = db.One("SELECT id, first_name, role, password_hash, session_version FROM users WHERE lower(email)=$1 AND status='active'", Email(form.Email));
         if (account is null)
             return null;
         var hash = account["password_hash"];
+        if (hash.Length == 0)
+            return null;
         if (hash.StartsWith("$2", StringComparison.Ordinal))
             return db.One("SELECT crypt($1, $2)=$2 AS matches", form.Password, hash)!.True("matches") ? account : null;
         return hasher.VerifyHashedPassword("", hash, form.Password) != PasswordVerificationResult.Failed ? account : null;
@@ -59,7 +62,7 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
         {
             return Run(0, "guest", db => db.One("""
                 INSERT INTO users(first_name,last_name,email,password_hash,accepted_terms_at)
-                VALUES($1,$2,$3,$4,now()) RETURNING id,first_name,role
+                VALUES($1,$2,$3,$4,now()) RETURNING id,first_name,role,session_version
                 """, form.FirstName.Trim(), form.LastName.Trim(), Email(form.Email), hasher.HashPassword("", form.Password))!);
         }
         catch (DatabaseException error) when (error.Code == "23505")
@@ -69,7 +72,8 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
     }
 
     public Row? Personal(int id) => As(id, db => db.One("""
-        SELECT first_name,last_name,email,notify_schedule_reminders,notify_followed_listings FROM users WHERE id=$1
+        SELECT first_name,last_name,email,notify_schedule_reminders,notify_followed_listings,
+               google_subject IS NOT NULL AS google_connected FROM users WHERE id=$1
         """, id));
 
     public void UpdateAccount(int id, ProfileForm form)
@@ -105,9 +109,16 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
     {
         Need(Exists(db, "SELECT id FROM users WHERE id=$1 AND role<>'admin' AND status='active' FOR UPDATE", id),
             "This account cannot be deleted here.");
+        AnonymizeAccount(db, id);
+        return true;
+    });
+
+    private static void AnonymizeAccount(Session db, int id)
+    {
         db.Execute("""
             UPDATE users SET first_name='Deleted',last_name='User',email='deleted-'||id||'@deleted.invalid',
-            password_hash='x',status='deleted',notify_schedule_reminders=false,notify_followed_listings=false,accepted_terms_at=NULL
+            password_hash='x',status='deleted',notify_schedule_reminders=false,notify_followed_listings=false,accepted_terms_at=NULL,
+            google_subject=NULL,session_version=session_version+1
             WHERE id=$1
             """, id);
         db.Execute("""
@@ -120,8 +131,7 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
         db.Execute("DELETE FROM notifications WHERE user_id=$1", id);
         db.Execute("DELETE FROM uploads WHERE user_id=$1", id);
         db.Execute("UPDATE permits SET file_url='',permit_number=NULL WHERE application_id IN (SELECT id FROM seller_applications WHERE user_id=$1)", id);
-        return true;
-    });
+    }
 
     internal static void Notify(Session db, int id, string type, string message) =>
         db.Execute("INSERT INTO notifications(user_id,type,message) VALUES($1,$2,$3)", id, type, message);

@@ -28,7 +28,7 @@
             }
             else if (User.Identity?.IsAuthenticated != true)
             {
-                <a class="button profile-button outline" asp-controller="Account" asp-action="Login"
+                <a ui-button="outline" class="profile-button" asp-controller="Account" asp-action="Login"
                    asp-route-returnUrl="@Context.Request.Path" aria-label="Follow seller (log in)">
                     <partial name="_Icon" model='"heart"' /> Follow
                 </a>
@@ -40,13 +40,13 @@
         <div class="profile-actions">
             @if (Model.HasQr)
             {
-                <a class="button primary profile-button" asp-action="Qr" asp-route-id="@seller.Id"><partial name="_Icon" model='"qr"' /> Pay via QR</a>
+                <a ui-button="primary" class="profile-button" asp-action="Qr" asp-route-id="@seller.Id"><partial name="_Icon" model='"qr"' /> Pay via QR</a>
             }
             @foreach (var link in Model.Socials)
             {
                 @if (Uri.TryCreate(link["url"], UriKind.Absolute, out var destination) && destination.Scheme == "https")
                 {
-                    <a class="button soft profile-button" href="@destination" target="_blank" rel="noopener noreferrer">
+                    <a ui-button="soft" class="profile-button" href="@destination" target="_blank" rel="noopener noreferrer">
                         @(link["platform"] == "tiktok" ? "TikTok" : Display.Label(link["platform"]))
                         <partial name="_Icon" model='"external"' />
                     </a>
@@ -77,7 +77,7 @@
     {
         <div class="card seller-row">
             <small class="row-body">Purchase on @Display.Date(purchase["confirmed_at"].Split(' ')[0])</small>
-            <a class="button outline profile-button" asp-action="Review" asp-route-id="@seller.Id" asp-route-transaction="@purchase.Id">Rate purchase</a>
+            <a ui-button="outline" class="profile-button" asp-action="Review" asp-route-id="@seller.Id" asp-route-transaction="@purchase.Id">Rate purchase</a>
         </div>
     }
     <div class="listing-grid">

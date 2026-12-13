@@ -1,0 +1,21 @@
+@model ToastMessage
+@{
+    var icon = Model.Type switch { "success" => "check", "error" => "warning", _ => "info" };
+}
+<article class="toast toast-@Model.Type" data-toast="@(Model.Transient ? "transient" : null)">
+    <span class="toast-icon" aria-hidden="true"><span><partial name="_Icon" model="icon" /></span></span>
+    <div class="toast-copy" role="@(Model.Transient || Model.Type == "error" ? (Model.Type == "error" ? "alert" : "status") : null)">
+        <strong class="toast-title">@Model.Title</strong>
+        <p class="toast-message">@Model.Message</p>
+        @if (Model.ActionUrl is not null)
+        {
+            <a class="toast-link" href="@Model.ActionUrl">@Model.ActionLabel</a>
+        }
+    </div>
+    @if (Model.Transient)
+    {
+        <button type="button" ui-button="icon-button" class="toast-close" data-toast-close aria-label="Dismiss notification">
+            <partial name="_Icon" model='"close"' />
+        </button>
+    }
+</article>

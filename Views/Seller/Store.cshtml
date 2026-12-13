@@ -4,7 +4,7 @@
 <h1>QR & links</h1>
 <section>
     <h2>Payment QR code</h2>
-    <p class="notice warning">Payments happen outside PUP Tiangge. Confirm payment directly with your buyer.</p>
+    <partial name="_Toast" model='new ToastMessage("warning", "Payment reminder", "Payments happen outside PUP Tiangge. Confirm payment directly with your buyer.")' />
     @if (dashboard.HasQr && dashboard.Verified)
     {
         <p><a asp-controller="Home" asp-action="Qr" asp-route-id="@dashboard.Store?.Id">View payment QR</a></p>
@@ -13,20 +13,20 @@
     {
         <form asp-action="Qr" method="post" enctype="multipart/form-data" class="card padded form-stack">
             <label class="upload"><partial name="_Icon" model='"qr"' /><strong>Choose a payment QR image</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" required></label>
-            <button class="button primary">@(dashboard.HasQr ? "Replace QR code" : "Upload QR code")</button>
+            <button ui-button="primary">@(dashboard.HasQr ? "Replace QR code" : "Upload QR code")</button>
         </form>
     }
     @if (dashboard.HasQr)
     {
-        <form asp-action="Qr" method="post" data-confirm="Remove your payment QR code?"><button class="link-button" name="remove" value="true">Remove QR code</button></form>
+        <form asp-action="Qr" method="post" data-confirm="Remove your payment QR code?"><button ui-button="ghost" name="remove" value="true">Remove QR code</button></form>
     }
 </section>
 <section>
     <h2>Shop profile</h2>
     <form asp-action="Store" method="post" enctype="multipart/form-data" class="card padded form-stack">
-        <div asp-validation-summary="All" role="alert"></div>
+        <partial name="_ValidationToast" model='"All"' />
         <partial name="_StoreFields" model="Model" />
-        <button class="button primary">Save changes</button>
+        <button ui-button="primary">Save changes</button>
     </form>
 </section>
 </div>

@@ -12,7 +12,7 @@
     {
         "applications" => new[] { ("pending", "Pending"), ("needs_correction", "Corrections"), ("verified", "Approved"), ("rejected", "Rejected"), ("draft", "Drafts") },
         "reports" => new[] { ("open", "Open"), ("resolved", "Resolved"), ("dismissed", "Dismissed") },
-        "users" => new[] { ("buyer", "Buyers"), ("seller", "Sellers"), ("suspended", "Suspended"), ("admin", "Admins") },
+        "users" => new[] { ("buyer", "Buyers"), ("seller", "Sellers"), ("suspended", "Suspended"), ("deleted", "Deleted"), ("admin", "Admins") },
         "logs" => new[] { ("seller_application", "Verification"), ("report", "Reports"), ("user", "Accounts"), ("product", "Products"), ("schedule", "Schedules") },
         _ => Array.Empty<(string, string)>()
     };
@@ -22,7 +22,7 @@
 <header class="section-head page-head"><h1>@title</h1>
     @if (section is "areas" or "categories")
     {
-        <a class="button primary small" asp-action="Catalog" asp-route-section="@(section)">+ @(section == "areas" ? "Add selling area" : "Add category")</a>
+        <a ui-button="primary" class="small" asp-action="Catalog" asp-route-section="@(section)">+ @(section == "areas" ? "Add selling area" : "Add category")</a>
     }
 </header>
 @if (catalog)
@@ -36,7 +36,7 @@
 {
     <form asp-action="List" method="get" class="search-bar">
         <input type="hidden" name="section" value="@(section)"><input type="hidden" name="filter" value="@activeFilter">
-        <partial name="_Icon" model='"search"' /><input name="q" value="@ViewData["Query"]" placeholder="Search @title.ToLowerInvariant()" aria-label="Search @title"><button class="button primary small">Search</button>
+        <partial name="_Icon" model='"search"' /><input name="q" value="@ViewData["Query"]" placeholder="Search @title.ToLowerInvariant()" aria-label="Search @title"><button ui-button="primary" class="small">Search</button>
     </form>
 }
 @if (filters.Length > 0)
@@ -70,11 +70,9 @@
             <span class="icon-tile"><partial name="_Icon" model='"user"' /></span>
             <div class="row-body"><strong>@row["first_name"] @row["last_name"]</strong><small>@row["email"] · @Display.Label(row["role"])</small></div>
             <partial name="_Status" model='row["status"]' />
-            @if (row["role"] != "admin" && row["status"] != "deleted")
+            @if (row["status"] != "deleted" && (row["role"] != "admin" || row.Id == User.AccountId()))
             {
-                <form asp-action="UserStatus" asp-route-id="@row.Id" method="post" data-confirm="Change this user’s access?">
-                    <button class="button small soft" name="suspend" value="@(row["status"] == "active" ? "true" : "false")">@(row["status"] == "active" ? "Suspend" : "Restore")</button>
-                </form>
+                <a ui-button="outline" class="small" asp-action="EditUser" asp-route-id="@row.Id">Manage</a>
             }
         </article>
     }
@@ -99,7 +97,7 @@
             <strong>@row["business_name"]</strong><small>@row["email"]</small>
             <form asp-action="Qr" asp-route-id="@row.Id" method="post" enctype="multipart/form-data" class="actions">
                 <label>Payment QR image <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp"></label>
-                <button class="button soft small">Replace QR</button><button class="button outline small" name="remove" value="true" data-confirm="Remove this seller’s QR code?">Remove QR</button>
+                <button ui-button="soft" class="small">Replace QR</button><button ui-button="outline" class="small" name="remove" value="true" data-confirm="Remove this seller’s QR code?">Remove QR</button>
             </form>
         </article>
     }
@@ -113,7 +111,7 @@
             <partial name="_Status" model='product ? (hidden ? "hidden" : row["availability"]) : row["status"]' />
             @if (product || row["status"] != "cancelled")
             {
-                <form asp-action="Moderate" asp-route-section="@(section)" asp-route-id="@row.Id" method="post" data-confirm="Change this listing’s visibility?"><button class="button soft small" name="hide" value="@(hidden ? "false" : "true")">@(product ? hidden ? "Restore" : "Hide" : "Cancel")</button></form>
+                <form asp-action="Moderate" asp-route-section="@(section)" asp-route-id="@row.Id" method="post" data-confirm="Change this listing’s visibility?"><button ui-button="soft" class="small" name="hide" value="@(hidden ? "false" : "true")">@(product ? hidden ? "Restore" : "Hide" : "Cancel")</button></form>
             }
         </article>
     }

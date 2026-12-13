@@ -2,28 +2,6 @@
     ViewData["Title"] = "Welcome";
     ViewData["Welcome"] = true;
 }
-<header class="welcome-header">
-    <a class="welcome-brand" asp-route="welcome" aria-label="PUP Tiangge home">
-        <span class="welcome-mark" aria-hidden="true"></span>
-        <span><strong>PUP<br>TIANGGE</strong><small>Student Marketplace</small></span>
-    </a>
-    <details class="welcome-menu">
-        <summary aria-label="Navigation menu"><partial name="_Icon" model='"menu"' /></summary>
-        <nav aria-label="Welcome navigation">
-            <a asp-route="marketplace">Marketplace</a>
-            <a asp-controller="Home" asp-action="Categories">Categories</a>
-            <a asp-route="marketplace" asp-route-tab="schedules">Schedules</a>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a asp-controller="Account" asp-action="Index">Profile</a>
-            }
-            else
-            {
-                <a asp-controller="Account" asp-action="Login">Log in</a>
-            }
-        </nav>
-    </details>
-</header>
 <section class="welcome-hero" aria-labelledby="welcome-title">
     <img class="welcome-cover" src="~/brand/pup-overview.jpg" asp-append-version="true" width="2000" height="1275"
          alt="Aerial view of the PUP Sta. Mesa campus" fetchpriority="high">
@@ -31,14 +9,14 @@
         <h1 id="welcome-title">PUP Tiangge <span>Marketplace</span></h1>
         <p>PUP's official student-to-student marketplace is here! Join fellow PUPians to buy, sell, thrift, and explore original student-made products, food, arts, crafts, and academic services.</p>
         <div class="welcome-actions">
-            <a class="button primary" asp-route="marketplace">Explore marketplace</a>
+            <a ui-button="primary" asp-route="marketplace">Explore marketplace</a>
             @if (User.IsInRole("admin"))
             {
-                <a class="button outline" asp-controller="Admin" asp-action="Index">Admin console</a>
+                <a ui-button="outline" asp-controller="Admin" asp-action="Index">Admin console</a>
             }
             else
             {
-                <a class="button outline" asp-controller="Seller" asp-action="Index">Sell your items</a>
+                <a ui-button="outline" asp-controller="Seller" asp-action="Apply">Sell your items</a>
             }
         </div>
     </div>

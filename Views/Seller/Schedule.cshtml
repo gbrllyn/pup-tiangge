@@ -4,7 +4,7 @@
 <a class="back" asp-action="Schedules"><partial name="_Icon" model='"arrow"' /> My schedules</a>
 <h1>@ViewData["Title"]</h1>
 <form asp-action="Schedule" asp-route-id="@id" method="post" enctype="multipart/form-data" class="card padded form-stack">
-    <div asp-validation-summary="All" role="alert"></div>
+    <partial name="_ValidationToast" model='"All"' />
     <label asp-for="SellDate"></label><input asp-for="SellDate" type="date" asp-format="{0:yyyy-MM-dd}" required>
     <div class="form-grid">
         <div class="field"><label asp-for="StartTime"></label><input asp-for="StartTime" type="time" asp-format="{0:HH:mm}" required></div>
@@ -27,6 +27,6 @@
     @if (item is not null && Display.Image(item["promo_image_url"]) is { } image)
     { <img class="small-preview" src="@image" alt="Current promotional image"><label class="check"><input asp-for="RemoveImage"> Remove current image</label> }
     <label class="upload" asp-for="Image"><partial name="_Icon" model='"upload"' /><strong>Add a promotional image</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input asp-for="Image" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
-    <button class="button primary">@(id > 0 ? "Save schedule" : "Publish schedule")</button>
+    <button ui-button="primary">@(id > 0 ? "Save schedule" : "Publish schedule")</button>
 </form>
 </div>

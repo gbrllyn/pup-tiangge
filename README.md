@@ -39,6 +39,8 @@ For settings that persist across terminals, the Development profile also reads `
 | Seller | `nilo.santos@pup-tiangge.test` | `Seller@12345` |
 | Admin | `admin@pup-tiangge.test` | `Admin@12345` |
 
+Sign in as the seeded development admin to open the Admin Console. The **Queue** has pending seller permits and renewals. Open a submission to download its permit and approve it, request corrections, or reject it. Under **Users**, select **Manage** to edit account details, set a new password, suspend access, or delete an account. Password changes sign out existing Tiangge sessions. Deletion anonymizes the account and removes its private uploads while retaining marketplace records.
+
 ## Production deployment
 
 See [deploy on the Render and Neon free tiers](docs/DEPLOY-FREE.md) or [deploy with IIS](docs/DEPLOY-IIS.md).
@@ -53,6 +55,12 @@ npm run start
 ```
 
 The start command reads `.env` and `.env.local` with Node.js 22.20 or later. Shell environment variables take precedence. An explicit `ConnectionStrings__Tiangge` overrides the URL settings. Both env files are excluded from Git.
+
+### Google sign-in
+
+Create a **Web application** OAuth client in Google Auth Platform. Add the exact public app origin under **Authorized JavaScript origins**, and add `http://localhost:5010` if you use that local URL for development. Set `Authentication__Google__ClientId` to the web client ID and restart Tiangge. The app uses Google Identity Services with a same-origin form submission, so it only needs the client ID. [Google setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
+
+On **Log in**, Google One Tap can automatically sign in eligible returning users with an active Google session. New users accept Tiangge's terms before creating an account. People with an existing Tiangge account can sign in with their password and connect a matching Google account from **Profile**. [Google's automatic sign-in requirements](https://developers.google.com/identity/gsi/web/guides/automatic-sign-in-sign-out)
 
 ## Workflow notes
 

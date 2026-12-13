@@ -6,12 +6,16 @@
         <h1>PUP Tiangge</h1><p>Student marketplace at the Lagoon</p>
     </div>
     <form asp-action="Login" method="post" class="form-stack">
-        <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <partial name="_ValidationToast" model='"ModelOnly"' />
         <input asp-for="ReturnUrl" type="hidden">
         <label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="username" required placeholder="you@example.com"><span asp-validation-for="Email"></span>
         <label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password" required><span asp-validation-for="Password"></span>
-        <button class="button primary">Log in</button>
-        <a class="button outline" asp-controller="Home" asp-action="Index">Continue as guest</a>
+        <footer class="form-actions">
+            <a ui-button="outline" class="secondary-action" asp-controller="Home" asp-action="Index">Continue as guest</a>
+            <button ui-button="primary">Log in</button>
+        </footer>
     </form>
+    <partial name="_GoogleSignIn" model='Model.ReturnUrl ?? ""' />
     <p class="auth-foot">New here? <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a></p>
+    <p class="auth-foot"><a asp-action="Register" asp-route-seller="true">Create a seller account</a></p>
 </div>

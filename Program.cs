@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Tiangge.Controllers;
 using Tiangge.Data;
 using Tiangge.Models;
 using Tiangge.Services;
@@ -48,7 +49,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.Events.OnValidatePrincipal = async context =>
     {
         var account = context.HttpContext.RequestServices.GetRequiredService<Marketplace>().Session(context.Principal!.AccountId());
-        if (account is null)
+        if (account is null || context.Principal!.SessionVersion() != account["session_version"])
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync();
@@ -59,6 +60,12 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             context.ShouldRenew = true;
         }
     };
+}).AddCookie(AccountController.GoogleRegistrationScheme, options =>
+{
+    options.Cookie.Name = "Tiangge.GoogleRegistration";
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+    options.SlidingExpiration = false;
 });
 var app = builder.Build();
 app.Services.GetRequiredService<Database>().CheckReady();

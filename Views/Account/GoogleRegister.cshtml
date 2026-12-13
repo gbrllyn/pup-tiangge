@@ -1,0 +1,16 @@
+@model GoogleRegistrationForm
+@{ ViewData["Title"] = "Create an account with Google"; }
+<div class="auth-shell">
+    <a class="back" asp-action="Login"><partial name="_Icon" model='"arrow"' /> Log in</a>
+    <h1>Create an account with Google</h1>
+    <p>@ViewData["GoogleEmail"]</p>
+    <form asp-action="GoogleRegister" method="post" class="form-stack">
+        <partial name="_ValidationToast" model='"All"' />
+        <div class="form-grid">
+            <div class="field"><label asp-for="FirstName"></label><input asp-for="FirstName" autocomplete="given-name" required maxlength="50"></div>
+            <div class="field"><label asp-for="LastName"></label><input asp-for="LastName" autocomplete="family-name" required maxlength="50"></div>
+        </div>
+        <label class="check"><input asp-for="AcceptTerms" required><span>I agree to the <a asp-controller="Home" asp-action="Terms" target="_blank" rel="noopener">Terms of Use and Privacy Notice</a>.</span></label>
+        <button ui-button="primary">Create account</button>
+    </form>
+</div>

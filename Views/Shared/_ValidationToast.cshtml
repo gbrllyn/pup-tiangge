@@ -1,0 +1,11 @@
+@model string
+@{
+    var errors = ViewData.ModelState.Where(entry => Model != "ModelOnly" || entry.Key.Length == 0)
+        .SelectMany(entry => entry.Value!.Errors)
+        .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage) ? "Check the submitted values." : error.ErrorMessage)
+        .Distinct().ToArray();
+}
+@if (errors.Length > 0)
+{
+    <partial name="_Toast" model='new ToastMessage("error", "Check your entries", string.Join("\n", errors))' />
+}

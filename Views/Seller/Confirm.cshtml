@@ -4,9 +4,9 @@
 <h1>Confirm purchase</h1>
 <p class="notice info">Confirming a completed purchase lets this buyer leave one review for your shop.</p>
 <form asp-action="Confirm" method="post" class="card padded form-stack">
-    <div asp-validation-summary="All" role="alert"></div>
+    <partial name="_ValidationToast" model='"All"' />
     <label for="email">Buyer’s account email</label><input id="email" name="email" type="email" required maxlength="100" placeholder="buyer@example.com" value="@ViewData.ModelState["email"]?.AttemptedValue">
     <label class="check"><input type="checkbox" name="complete" value="true" required> I confirm this buyer completed a purchase with my shop.</label>
-    <button class="button primary">Confirm transaction</button>
+    <button ui-button="primary">Confirm transaction</button>
 </form>
 </div>

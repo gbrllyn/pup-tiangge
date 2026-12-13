@@ -4,7 +4,7 @@
 <form class="search-bar" asp-action="Categories" method="get">
     <partial name="_Icon" model='"search"' />
     <input name="q" value="@ViewData["Query"]" placeholder="Search a category" aria-label="Search a category">
-    <button class="button primary small">Search</button>
+    <button ui-button="primary" class="small">Search</button>
 </form>
 <div class="categories-page">
     @foreach (var item in Model)

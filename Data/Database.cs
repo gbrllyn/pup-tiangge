@@ -43,7 +43,9 @@ public sealed class Database
                     "Configure TIANGGE_DATABASE_URL with the tiangge_app role. Use the database owner only to apply migrations.");
             if (session.One("""
                 SELECT to_regclass('public.public_products') IS NOT NULL
-                   AND to_regclass('public.product_images') IS NOT NULL AS ready
+                   AND to_regclass('public.product_images') IS NOT NULL
+                   AND EXISTS (SELECT FROM information_schema.columns
+                       WHERE table_schema='public' AND table_name='users' AND column_name='session_version') AS ready
                 """)?.True("ready") != true)
                 throw new InvalidOperationException(
                     "The PostgreSQL schema is incomplete. Apply db/migrations with scripts/Initialize-Database.ps1.");

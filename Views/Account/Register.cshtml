@@ -1,19 +1,39 @@
 @model RegisterForm
-@{ ViewData["Title"] = "Create account"; }
+@{
+    ViewData["Title"] = Model.Seller ? "Create a seller account" : "Create account";
+    var categories = ViewData["Categories"] as List<Row>;
+    var googleReturnUrl = Model.Seller ? Url.Action("Apply", "Seller") : Model.ReturnUrl;
+}
 <div class="auth-shell">
     <a class="back" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl"><partial name="_Icon" model='"arrow"' /> Log in</a>
-    <h1>Create account</h1>
+    <h1>@ViewData["Title"]</h1>
     <form asp-action="Register" method="post" class="form-stack">
-        <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <partial name="_ValidationToast" model='"ModelOnly"' />
         <input asp-for="ReturnUrl" type="hidden">
+        <input type="hidden" name="Seller" value="@(Model.Seller ? "true" : "false")">
         <div class="form-grid">
             <div class="field"><label asp-for="FirstName"></label><input asp-for="FirstName" autocomplete="given-name" required><span asp-validation-for="FirstName"></span></div>
             <div class="field"><label asp-for="LastName"></label><input asp-for="LastName" autocomplete="family-name" required><span asp-validation-for="LastName"></span></div>
         </div>
         <label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="email" required placeholder="you@example.com"><span asp-validation-for="Email"></span>
+        @if (categories is not null)
+        {
+            <label asp-for="CategoryId"></label><select asp-for="CategoryId" required>
+                <option value="">Choose a category</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category.Id">@category["name"]</option>
+                }
+            </select><span asp-validation-for="CategoryId"></span>
+        }
         <label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" minlength="10" maxlength="72" required><span asp-validation-for="Password"></span>
         <label asp-for="ConfirmPassword"></label><input asp-for="ConfirmPassword" autocomplete="new-password" required><span asp-validation-for="ConfirmPassword"></span>
         <label class="check"><input asp-for="AcceptTerms" required><span>I agree to the <a asp-controller="Home" asp-action="Terms" target="_blank" rel="noopener">Terms of Use and Privacy Notice</a>.</span></label>
-        <button class="button primary">Create account</button>
+        <button ui-button="primary">Create account</button>
     </form>
+    <partial name="_GoogleSignIn" model='googleReturnUrl ?? ""' />
+    @if (!Model.Seller)
+    {
+        <p class="auth-foot"><a asp-action="Register" asp-route-seller="true">Create a seller account</a></p>
+    }
 </div>

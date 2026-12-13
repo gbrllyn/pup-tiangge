@@ -11,7 +11,8 @@ public sealed partial class Marketplace
         return section switch
         {
             "dashboard" => db.Query("""
-                SELECT (SELECT count(*) FROM seller_applications WHERE status='pending') AS pending,
+                SELECT (SELECT count(*) FROM seller_applications a JOIN users u ON u.id=a.user_id
+                         WHERE a.status='pending' AND u.status<>'deleted') AS pending,
                        (SELECT count(*) FROM reports WHERE status='open') AS reports,
                        (SELECT count(*) FROM active_sellers s WHERE EXISTS (
                          SELECT 1 FROM seller_applications a JOIN permits p ON p.application_id=a.id
@@ -23,6 +24,7 @@ public sealed partial class Marketplace
                 FROM seller_applications a JOIN users u ON u.id=a.user_id
                 LEFT JOIN seller_profiles s ON s.user_id=a.user_id
                 WHERE ($1::text IS NULL OR a.status::text=$1)
+                  AND (a.status<>'pending' OR u.status<>'deleted')
                   AND ($2::text IS NULL OR s.business_name ILIKE $2 OR concat_ws(' ',u.first_name,u.last_name) ILIKE $2)
                 ORDER BY (a.status='pending') DESC,a.submitted_at DESC,a.id DESC LIMIT 150
                 """, Clean(filter), q),
@@ -85,7 +87,7 @@ public sealed partial class Marketplace
         Need(note is null || note.Length <= 2000, "Keep the note within 2,000 characters.");
         var initial = Required(db.One("SELECT user_id FROM seller_applications WHERE id=$1", id), "Application is unavailable.");
         var user = initial.Int("user_id");
-        Need(Exists(db, "SELECT id FROM users WHERE id=$1 AND status='active' FOR UPDATE", user), "Applicant is unavailable.");
+        Need(Exists(db, "SELECT id FROM users WHERE id=$1 AND status='active' AND role<>'admin' FOR UPDATE", user), "Applicant is unavailable.");
         var application = Required(db.One(ApplicationDetails + " FOR UPDATE OF a", id), "Application is unavailable.");
         Need(application["status"] == "pending", "Only pending applications can be reviewed.");
         if (decision == "verified")
@@ -158,10 +160,52 @@ public sealed partial class Marketplace
     private static void ChangeUser(Session db, int admin, int id, bool suspend)
     {
         Need(Exists(db, """
-            UPDATE users SET status=$2::user_status WHERE id=$1 AND role<>'admin' AND status<>'deleted' RETURNING id
+            UPDATE users SET status=$2::user_status,
+                session_version=session_version+CASE WHEN $2::user_status='suspended' THEN 1 ELSE 0 END
+            WHERE id=$1 AND role<>'admin' AND status<>'deleted' RETURNING id
             """, id, suspend ? "suspended" : "active"), "This account cannot be restricted.");
         Log(db, admin, suspend ? "suspend_user" : "restore_user", "user", id);
     }
+
+    public Row? AdminAccount(int admin, int id) => Admin(admin, db => db.One("""
+        SELECT id,first_name,last_name,email,role,status FROM users
+        WHERE id=$1 AND (role<>'admin' OR id=$2) AND status<>'deleted'
+        """, id, admin));
+
+    public void AdminUpdateAccount(int admin, int id, AdminAccountForm form)
+    {
+        try
+        {
+            Admin(admin, db =>
+            {
+                var password = form.NewPassword is null ? null : hasher.HashPassword("", form.NewPassword);
+                Need(Exists(db, """
+                    UPDATE users SET first_name=$3,last_name=$4,email=$5,
+                        password_hash=COALESCE($6,password_hash),
+                        session_version=session_version+CASE WHEN $6::text IS NULL THEN 0 ELSE 1 END
+                    WHERE id=$1 AND (role<>'admin' OR id=$2) AND status<>'deleted' RETURNING id
+                    """, id, admin, form.FirstName.Trim(), form.LastName.Trim(), Email(form.Email), password),
+                    "This account is unavailable.");
+                Log(db, admin, "edit_user", "user", id);
+                if (password is not null)
+                    Log(db, admin, "reset_password", "user", id);
+                return true;
+            }, updateActor: admin == id);
+        }
+        catch (DatabaseException error) when (error.Code == "23505")
+        {
+            throw new RuleException("An account already uses this email address.");
+        }
+    }
+
+    public void AdminDeleteAccount(int admin, int id) => Admin(admin, db =>
+    {
+        Need(Exists(db, "SELECT id FROM users WHERE id=$1 AND role<>'admin' AND status<>'deleted' FOR UPDATE", id),
+            "This account cannot be deleted.");
+        AnonymizeAccount(db, id);
+        Log(db, admin, "delete_user", "user", id);
+        return true;
+    });
 
     public void ModerateListing(int admin, string section, int id, bool hide) => Admin(admin, db =>
     {

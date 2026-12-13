@@ -7,6 +7,6 @@
 <img class="qr-image card" src="@Url.Action("Qr", "Media", new { id = Model.Id })" alt="Payment QR for @Model["business_name"]">
 <dl class="detail-list"><dt>Seller</dt><dd>@Model["business_name"]</dd><dt>Recipient</dt><dd>Verify in your payment app</dd></dl>
 <p>Scan with your bank or e-wallet app. Confirm the recipient and payment details before sending funds.</p>
-<div class="actions"><a class="button primary" asp-action="Seller" asp-route-id="@Model.Id">Done</a></div>
+<div class="actions"><a ui-button="primary" asp-action="Seller" asp-route-id="@Model.Id">Done</a></div>
 <p><a class="minor" asp-action="Report" asp-route-id="@Model.Id">Report a problem with this QR</a></p>
 </div>

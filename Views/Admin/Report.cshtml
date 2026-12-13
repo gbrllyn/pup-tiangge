@@ -20,14 +20,14 @@
 @if (Model["status"] == "open")
 {
     <form method="post" class="card padded form-stack">
-        <div asp-validation-summary="All" role="alert"></div>
+        <partial name="_ValidationToast" model='"All"' />
         <label for="note">Internal note</label><textarea id="note" name="note" maxlength="2000" required>@ViewData["Note"]</textarea>
         <div class="actions">
-            @if (Model["review_id"].Length > 0) { <button class="button primary" name="decision" value="hide_review">Hide review</button> }
-            @if (Model["product_id"].Length > 0) { <button class="button primary" name="decision" value="hide_product">Hide listing</button> }
-            <button class="button soft" name="decision" value="resolve">Resolve</button>
-            <button class="button soft" name="decision" value="dismiss">Dismiss</button>
-            <button class="button danger-button" name="decision" value="suspend_seller">Suspend seller</button>
+            @if (Model["review_id"].Length > 0) { <button ui-button="primary" name="decision" value="hide_review">Hide review</button> }
+            @if (Model["product_id"].Length > 0) { <button ui-button="primary" name="decision" value="hide_product">Hide listing</button> }
+            <button ui-button="soft" name="decision" value="resolve">Resolve</button>
+            <button ui-button="soft" name="decision" value="dismiss">Dismiss</button>
+            <button ui-button="danger-button" name="decision" value="suspend_seller">Suspend seller</button>
         </div>
     </form>
 }

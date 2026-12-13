@@ -15,7 +15,7 @@
         <div class="notice @(Model.Verified ? "success" : "warning") state-panel">
             <div><strong>@(Model.Verified ? "Verified seller" : "Permit renewal required")</strong>
             <div>@(Model.Verified ? "Your shop, products, and schedules are visible." : "Public listings resume after a valid renewal is approved.")</div></div>
-            @if (!pending) { <a class="button soft small" asp-action="Apply">Renew</a> }
+            @if (!pending) { <a ui-button="soft" class="small" asp-action="Apply">Renew</a> }
         </div>
         <div class="stats">
             <a class="card" asp-action="Products"><strong>@Model.Products.Count</strong><small>Products</small></a>
@@ -50,7 +50,7 @@
         @if (latest is null)
         {
             <div class="card padded form-stack"><p>Submit your shop details and a campus selling permit to be reviewed by OSAS.</p>
-                <a class="button primary" asp-action="Apply">Become a seller</a>
+                <a ui-button="primary" asp-action="Apply">Become a seller</a>
             </div>
         }
         else
@@ -69,7 +69,7 @@
             @if (Guid.TryParse(latest["file_url"], out _)) { <p><a asp-controller="Media" asp-action="Permit" asp-route-id="@latest["permit_id"]">Download my permit</a></p> }
             @if (!pending && !seller)
             {
-                <p><a class="button primary" asp-action="Apply">@(latest["status"] == "draft" ? "Continue draft" : "Edit & resubmit")</a></p>
+                <p><a ui-button="primary" asp-action="Apply">@(latest["status"] == "draft" ? "Continue draft" : "Edit & resubmit")</a></p>
             }
             @if (Model.Applications.Count > 1)
             {

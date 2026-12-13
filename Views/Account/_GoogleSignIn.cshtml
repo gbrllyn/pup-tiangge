@@ -1,0 +1,23 @@
+@model string
+@inject IConfiguration Configuration
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var clientId = Configuration["Authentication:Google:ClientId"];
+}
+@if (!string.IsNullOrWhiteSpace(clientId))
+{
+    var autoSignIn = ViewContext.RouteData.Values["action"]?.ToString() == "Login" &&
+        !Context.Request.Cookies.ContainsKey(Tiangge.Controllers.AccountController.PauseGoogleCookie);
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken!;
+    var nonce = Tiangge.Controllers.AccountController.GoogleNonce(token);
+    <form id="google-sign-in" asp-controller="Account" asp-action="GoogleSignIn" asp-antiforgery="false" method="post" hidden>
+        <input type="hidden" name="__RequestVerificationToken" value="@token">
+        <input type="hidden" name="credential">
+        <input type="hidden" name="returnUrl" value="@Model">
+    </form>
+    <div id="g_id_onload" data-client_id="@clientId" data-callback="submitGoogleCredential" data-nonce="@nonce"
+         data-auto_prompt="@(autoSignIn ? "true" : "false")" data-auto_select="@(autoSignIn ? "true" : "false")"></div>
+    <div class="g_id_signin" data-type="standard" data-text="continue_with" data-use_fedcm_for_button="true"></div>
+    <script src="~/js/google-sign-in.js" asp-append-version="true" defer></script>
+    <script src="https://accounts.google.com/gsi/client" defer></script>
+}

@@ -1,0 +1,16 @@
+<div class="toast-stack" data-toast-stack>
+    @if (TempData["Success"] is string success)
+    {
+        <partial name="_Toast" model='new ToastMessage("success", "Success", success, true)' />
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <partial name="_Toast" model='new ToastMessage("error", "Action unsuccessful", error, true)' />
+    }
+</div>
+@foreach (var type in new[] { "success", "error", "warning", "info" })
+{
+    <template id="toast-@type">
+        <partial name="_Toast" model='new ToastMessage(type, "", "", true)' />
+    </template>
+}

@@ -9,7 +9,7 @@
 <h1>Rate your purchase</h1>
 @if (purchase is not null) { <p class="notice info">The seller confirmed your purchase on @Display.Stamp(purchase["confirmed_at"]). You can leave one review for it.</p> }
 <form method="post" class="card padded form-stack">
-    <div asp-validation-summary="All" role="alert"></div>
+    <partial name="_ValidationToast" model='"All"' />
     <fieldset class="stars"><legend>Your rating</legend>
         @for (var i = 1; i <= 5; i++)
         {
@@ -17,6 +17,6 @@
         }
     </fieldset>
     <label asp-for="Comment">Review (optional)</label><textarea asp-for="Comment" placeholder="Share your experience"></textarea>
-    <button class="button primary">Submit review</button>
+    <button ui-button="primary">Submit review</button>
 </form>
 </div>
