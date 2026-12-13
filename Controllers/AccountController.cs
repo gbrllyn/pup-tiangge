@@ -126,16 +126,46 @@ public sealed partial class AccountController(Marketplace market, IConfiguration
     public async Task<IActionResult> Edit()
     {
         var row = await Market.Personal(Viewer);
-        return row is null ? NotFound() : View(new ProfileForm { FirstName = row["first_name"], LastName = row["last_name"], Email = row["email"] });
+        if (row is null)
+            return NotFound();
+        var form = new EditProfileForm
+        {
+            FirstName = row["first_name"],
+            LastName = row["last_name"],
+            Email = row["email"],
+            Shop = row["shop_id"].Length > 0 ? new ShopProfileForm { Description = row["shop_description"] } : null
+        };
+        SetProfilePhotos(form, row);
+        return View(form);
     }
 
-    [Authorize, HttpPost]
-    public async Task<IActionResult> Edit(ProfileForm form)
+    [Authorize, HttpPost, RequestSizeLimit(9 * 1024 * 1024)]
+    public async Task<IActionResult> Edit(EditProfileForm form, CancellationToken cancellationToken)
     {
-        if (!await Save(() => Market.UpdateAccount(Viewer, form)))
+        if (!await Save(() => Market.UpdateAccount(Viewer, form, cancellationToken)))
+        {
+            var row = await Market.Personal(Viewer);
+            if (row is null)
+                return NotFound();
+            SetProfilePhotos(form, row);
             return View(form);
-        TempData["Success"] = "Account updated.";
+        }
+        TempData["Success"] = "Profile updated.";
         return RedirectToAction(nameof(Index));
+    }
+
+    private static void SetProfilePhotos(EditProfileForm form, Tiangge.Data.Row account)
+    {
+        form.Photos.AvatarUrl = Display.Image(account["profile_avatar_id"]);
+        form.Photos.CoverUrl = Display.Image(account["profile_cover_id"]);
+        if (account["shop_id"].Length == 0)
+        {
+            form.Shop = null;
+            return;
+        }
+        form.Shop ??= new ShopProfileForm { Description = account["shop_description"] };
+        form.Shop.Photos.AvatarUrl = Display.Image(account["shop_avatar_url"]);
+        form.Shop.Photos.CoverUrl = Display.Image(account["shop_cover_url"]);
     }
 
     [Authorize, HttpPost]

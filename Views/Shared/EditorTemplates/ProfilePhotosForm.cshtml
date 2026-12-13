@@ -1,0 +1,23 @@
+@model ProfilePhotosForm
+<div class="form-grid">
+    <div class="field">
+        <label asp-for="Avatar"></label>
+        @if (Model.AvatarUrl is { } avatar)
+        {
+            <img class="avatar large-avatar" src="@avatar" width="55" height="55" alt="Current profile photo">
+            <label class="check"><input asp-for="RemoveAvatar"> Remove profile photo</label>
+        }
+        <input asp-for="Avatar" type="file" accept=".png,.jpg,.jpeg,.webp">
+        <span asp-validation-for="Avatar"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Cover"></label>
+        @if (Model.CoverUrl is { } cover)
+        {
+            <img class="profile-cover-preview" src="@cover" width="240" height="90" alt="Current cover photo">
+            <label class="check"><input asp-for="RemoveCover"> Remove cover photo</label>
+        }
+        <input asp-for="Cover" type="file" accept=".png,.jpg,.jpeg,.webp">
+        <span asp-validation-for="Cover"></span>
+    </div>
+</div>

@@ -85,25 +85,6 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
             """, account.Id, hash);
     }, cancellationToken);
 
-    public Task<Row?> Personal(int id) => As(id, async db => await db.One("""
-        SELECT first_name,last_name,email,notify_schedule_reminders,notify_followed_listings,
-               google_subject IS NOT NULL AS google_connected FROM users WHERE id=$1
-        """, id));
-
-    public async Task UpdateAccount(int id, ProfileForm form)
-    {
-        try
-        {
-            await As(id, async db => await db.One("""
-                UPDATE users SET first_name=$2,last_name=$3,email=$4 WHERE id=$1 AND status='active' RETURNING id
-                """, id, form.FirstName.Trim(), form.LastName.Trim(), Email(form.Email)));
-        }
-        catch (PostgresException error) when (IsDuplicateEmail(error))
-        {
-            throw new RuleException("An account already uses this email address.");
-        }
-    }
-
     public Task Preferences(int id, bool schedules, bool listings) => As(id, async db =>
         await db.One("UPDATE users SET notify_schedule_reminders=$2,notify_followed_listings=$3 WHERE id=$1 RETURNING id",
             id, schedules, listings));
@@ -140,7 +121,7 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
         await db.Execute("""
             UPDATE users SET first_name='Deleted',last_name='User',email='deleted-'||id||'@deleted.invalid',
             password_hash='x',status='deleted',notify_schedule_reminders=false,notify_followed_listings=false,accepted_terms_at=NULL,
-            google_subject=NULL,session_version=session_version+1
+            google_subject=NULL,profile_avatar_id=NULL,profile_cover_id=NULL,session_version=session_version+1
             WHERE id=$1
             """, id);
         await db.Execute("""

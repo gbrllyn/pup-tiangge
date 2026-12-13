@@ -5,10 +5,23 @@
     ViewData["Title"] = "Profile";
 }
 <div class="form-shell">
-    <header class="card profile-heading account-heading">
-        <span class="avatar solid" aria-hidden="true">@account["first_name"].FirstOrDefault()@account["last_name"].FirstOrDefault()</span>
-        <div class="profile-identity"><h1>@account["first_name"] @account["last_name"]</h1><small>@account["email"]</small></div>
-        <a ui-button="outline" class="profile-button" asp-action="Edit" aria-label="Edit profile"><partial name="_Icon" model='"pencil"' /> Edit</a>
+    <header class="card account-profile">
+        @if (Display.Image(account["profile_cover_id"]) is { } cover)
+        {
+            <div class="seller-cover"><img src="@cover" alt=""></div>
+        }
+        <div class="profile-heading account-heading">
+            @if (Display.Image(account["profile_avatar_id"]) is { } avatar)
+            {
+                <img class="avatar large-avatar" src="@avatar" width="55" height="55" alt="">
+            }
+            else
+            {
+                <span class="avatar solid" aria-hidden="true">@account["first_name"].FirstOrDefault()@account["last_name"].FirstOrDefault()</span>
+            }
+            <div class="profile-identity"><h1>@account["first_name"] @account["last_name"]</h1><small>@account["email"]</small></div>
+            <a ui-button="outline" class="profile-button" asp-action="Edit" aria-label="Edit profile"><partial name="_Icon" model='"pencil"' /> Edit</a>
+        </div>
     </header>
     @if (!User.IsInRole("admin"))
     {

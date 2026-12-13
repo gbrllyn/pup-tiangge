@@ -1,13 +1,30 @@
-@model ProfileForm
+@model EditProfileForm
 @{ ViewData["Title"] = "Edit profile"; }
 <div class="form-shell">
     <a ui-button="ghost" class="back" asp-action="Index"><partial name="_Icon" model='"arrow"' /> Profile</a>
-    <form asp-action="Edit" method="post" class="card padded form-stack">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data" class="card padded form-stack">
         <h1>Edit profile</h1>
         <partial name="_ValidationToast" />
         <label asp-for="FirstName"></label><input asp-for="FirstName" required><span asp-validation-for="FirstName"></span>
         <label asp-for="LastName"></label><input asp-for="LastName" required><span asp-validation-for="LastName"></span>
         <label asp-for="Email"></label><input asp-for="Email" type="email" required><span asp-validation-for="Email"></span>
+        <fieldset class="form-stack">
+            <legend>Personal photos</legend>
+            <p class="muted">These photos appear on your account profile.</p>
+            @Html.EditorFor(model => model.Photos)
+        </fieldset>
+        @if (Model.Shop is not null)
+        {
+            <fieldset class="form-stack">
+                <legend>Shop profile</legend>
+                <p class="muted">These details appear on your shop page when your shop is public.</p>
+                <label asp-for="Shop!.Description"></label>
+                <textarea asp-for="Shop!.Description" rows="4" maxlength="2000"></textarea>
+                <span asp-validation-for="Shop!.Description"></span>
+                @Html.EditorFor(model => model.Shop!.Photos)
+            </fieldset>
+        }
+        <small class="muted">PNG, JPEG, or WebP. Up to 2 MB per photo.</small>
         <footer class="form-actions"><button ui-button="primary" class="profile-button preference-save" aria-label="Save profile">Save</button></footer>
     </form>
     @if (!User.IsInRole("admin"))
