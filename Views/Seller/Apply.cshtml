@@ -6,7 +6,7 @@
     ViewData["Title"] = renewal ? "Renew seller permit" : "Become a seller";
 }
 <div class="form-shell">
-<a class="back" asp-action="Index"><partial name="_Icon" model='"arrow"' /> My application</a>
+<a ui-button="ghost" class="back" asp-action="Index"><partial name="_Icon" model='"arrow"' /> My application</a>
 <h1>@ViewData["Title"]</h1>
 @if (correcting) { <partial name="_Toast" model='new ToastMessage("warning", "Corrections requested", application!["admin_note"])' /> }
 <form asp-action="Apply" method="post" enctype="multipart/form-data" class="card padded form-stack" data-wizard="@(!renewal && ViewData.ModelState.IsValid ? "true" : "false")">
@@ -35,8 +35,8 @@
         <partial name="_Toast" model='new ToastMessage("info", "Private permit", "Only you and authorized administrators can open your permit.")' />
         <footer class="form-actions">
             @if (!renewal) { <button type="button" ui-button="outline" class="wizard-only secondary-action" data-prev>Back to shop details</button> }
-            @if (!correcting) { <button ui-button="ghost" name="Draft" value="true">Save draft</button> }
             <button ui-button="primary" name="Draft" value="false">Submit application</button>
+            @if (!correcting) { <button ui-button="ghost" name="Draft" value="true">Save draft</button> }
         </footer>
     </section>
 </form>

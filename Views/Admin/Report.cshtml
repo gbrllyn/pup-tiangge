@@ -1,7 +1,7 @@
 @model Row
 @{ ViewData["Title"] = $"Report #{Model.Id}"; }
 <div class="form-shell">
-<a class="back" asp-action="List" asp-route-section="reports"><partial name="_Icon" model='"arrow"' /> Reports</a>
+<a ui-button="ghost" class="back" asp-action="List" asp-route-section="reports"><partial name="_Icon" model='"arrow"' /> Reports</a>
 <header class="section-head"><h1>Report #@Model.Id</h1><partial name="_Status" model='Model["status"]' /></header>
 <dl class="detail-list">
     <dt>Reason</dt><dd>@Display.Label(Model["reason_category"])</dd>

@@ -1,7 +1,7 @@
 @model Row
 @{ ViewData["Title"] = "Review application"; }
 <div class="form-shell">
-<a class="back" asp-action="List" asp-route-section="applications"><partial name="_Icon" model='"arrow"' /> Applications</a>
+<a ui-button="ghost" class="back" asp-action="List" asp-route-section="applications"><partial name="_Icon" model='"arrow"' /> Applications</a>
 <h1>Review application</h1>
 <div class="card seller-row"><span class="avatar solid">@Model["business_name"].FirstOrDefault()</span>
     <div class="row-body"><strong>@Model["business_name"]</strong><small>Submitted @Display.Stamp(Model["submitted_at"])</small></div><partial name="_Status" model='Model["status"]' />

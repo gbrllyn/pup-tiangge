@@ -1,7 +1,7 @@
 @model ScheduleForm
 @{ var item = ViewData["Item"] as Row; var id = item?.Id ?? 0; ViewData["Title"] = id > 0 ? "Edit schedule" : "Add schedule"; }
 <div class="form-shell">
-<a class="back" asp-action="Schedules"><partial name="_Icon" model='"arrow"' /> My schedules</a>
+<a ui-button="ghost" class="back" asp-action="Schedules"><partial name="_Icon" model='"arrow"' /> My schedules</a>
 <h1>@ViewData["Title"]</h1>
 <form asp-action="Schedule" asp-route-id="@id" method="post" enctype="multipart/form-data" class="card padded form-stack">
     <partial name="_ValidationToast" model='"All"' />
@@ -27,6 +27,6 @@
     @if (item is not null && Display.Image(item["promo_image_url"]) is { } image)
     { <img class="small-preview" src="@image" alt="Current promotional image"><label class="check"><input asp-for="RemoveImage"> Remove current image</label> }
     <label class="upload" asp-for="Image"><partial name="_Icon" model='"upload"' /><strong>Add a promotional image</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input asp-for="Image" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
-    <button ui-button="primary">@(id > 0 ? "Save schedule" : "Publish schedule")</button>
+    <footer class="form-actions"><button ui-button="primary">@(id > 0 ? "Save schedule" : "Publish schedule")</button></footer>
 </form>
 </div>

@@ -6,7 +6,7 @@
     var current = seller?.Schedules.FirstOrDefault(x => x["sell_date"] == Marketplace.CampusToday().ToString("yyyy-MM-dd") && x["status"] == "available");
     var facebook = seller?.Socials.FirstOrDefault(x => x["platform"] == "facebook");
 }
-<a class="back" asp-action="Seller" asp-route-id="@Model["seller_id"]"><partial name="_Icon" model='"arrow"' /> @Model["business_name"]</a>
+<a ui-button="ghost" class="back" asp-action="Seller" asp-route-id="@Model["seller_id"]"><partial name="_Icon" model='"arrow"' /> @Model["business_name"]</a>
 <article class="card product-detail">
     <div class="product-photos">
         <div class="product-picture">

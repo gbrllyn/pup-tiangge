@@ -4,7 +4,7 @@
     ViewData["Title"] = seller["business_name"];
     var active = Model.Schedules.FirstOrDefault(x => x["sell_date"] == Marketplace.CampusToday().ToString("yyyy-MM-dd") && x["status"] == "available");
 }
-<a class="back" asp-action="Index" asp-route-tab="sellers"><partial name="_Icon" model='"arrow"' /> Sellers</a>
+<a ui-button="ghost" class="back" asp-action="Index" asp-route-tab="sellers"><partial name="_Icon" model='"arrow"' /> Sellers</a>
 <article class="card seller-profile">
     <div class="seller-cover" aria-hidden="true">
         @if (Display.Image(seller["cover_url"]) is { } cover) { <img src="@cover" alt=""> }

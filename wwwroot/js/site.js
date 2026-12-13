@@ -28,7 +28,143 @@ for (const form of document.querySelectorAll('[data-wizard="true"]')) {
     form.querySelector('[data-prev]').addEventListener('click', () => show(0));
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const bottomNav = document.querySelector('[data-bottom-nav]');
+if (bottomNav) {
+    const items = [...bottomNav.querySelectorAll('a')];
+    const initialIndex = Number(bottomNav.dataset.current);
+    let navigationTimer;
+
+    const selectTab = index => {
+        bottomNav.classList.toggle('has-current', index >= 0);
+        bottomNav.style.setProperty('--tab-position', `${(Math.max(index, 0) + .5) * 100 / items.length}%`);
+        items.forEach((item, i) => item.classList.toggle('current', i === index));
+    };
+
+    bottomNav.addEventListener('click', event => {
+        const link = event.target.closest('a');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+            event.ctrlKey || event.altKey || event.shiftKey || reducedMotion.matches ||
+            link.href === location.href) return;
+
+        event.preventDefault();
+        clearTimeout(navigationTimer);
+        selectTab(items.indexOf(link));
+        bottomNav.classList.add('is-switching');
+        navigationTimer = setTimeout(() => location.assign(link.href), 280);
+    });
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        clearTimeout(navigationTimer);
+        bottomNav.classList.remove('is-switching');
+        selectTab(initialIndex);
+    });
+}
+
+const toastStack = document.querySelector('[data-toast-stack]');
+
+function activateToast(toast) {
+    let remaining = 4750;
+    let started = 0;
+    let timer;
+    const pauseReasons = new Set();
+
+    function dismiss() {
+        clearTimeout(timer);
+        if (toast.hasAttribute('data-closing')) return;
+        toast.dataset.closing = '';
+        if (reducedMotion.matches) toast.remove();
+        else {
+            toast.addEventListener('animationend', event => {
+                if (event.animationName === 'toast-out') toast.remove();
+            });
+            setTimeout(() => toast.remove(), 220);
+        }
+    }
+
+    function resume(reason) {
+        pauseReasons.delete(reason);
+        if (pauseReasons.size || timer !== undefined || toast.hasAttribute('data-closing')) return;
+        started = performance.now();
+        timer = setTimeout(dismiss, remaining);
+    }
+
+    function pause(reason) {
+        pauseReasons.add(reason);
+        if (timer === undefined) return;
+        remaining = Math.max(0, remaining - (performance.now() - started));
+        clearTimeout(timer);
+        timer = undefined;
+    }
+
+    toast.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') pause('hover'); });
+    toast.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') resume('hover'); });
+    toast.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse') return;
+        pause('touch');
+        const finish = end => {
+            if (end.pointerId !== event.pointerId) return;
+            window.removeEventListener('pointerup', finish);
+            window.removeEventListener('pointercancel', finish);
+            resume('touch');
+        };
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', finish);
+    });
+    toast.addEventListener('focusin', () => pause('focus'));
+    toast.addEventListener('focusout', event => { if (!toast.contains(event.relatedTarget)) resume('focus'); });
+    toast.querySelector('[data-toast-close]').addEventListener('click', dismiss);
+    if (toast.matches(':hover') && matchMedia('(hover: hover)').matches) pause('hover');
+    resume();
+}
+
+for (const toast of toastStack.querySelectorAll('[data-toast]')) activateToast(toast);
+
+window.showToast = (type, title, message) => {
+    const template = document.getElementById(`toast-${type}`) || document.getElementById('toast-info');
+    const toast = template.content.firstElementChild.cloneNode(true);
+    toast.querySelector('.toast-title').textContent = title;
+    toast.querySelector('.toast-message').textContent = message;
+    toastStack.append(toast);
+    activateToast(toast);
+};
+
+let reportingInvalidField = false;
+document.addEventListener('invalid', event => {
+    if (reportingInvalidField) return;
+    reportingInvalidField = true;
+    window.showToast('error', 'Check your entries', event.target.validationMessage);
+    setTimeout(() => { reportingInvalidField = false; }, 0);
+}, true);
+
+const confirmDialog = document.querySelector('[data-confirm-dialog]');
+let confirmedForm;
+let pendingConfirmation;
 document.addEventListener('submit', event => {
-    const message = event.submitter?.dataset.confirm || event.target.dataset.confirm;
-    if (message && !window.confirm(message)) event.preventDefault();
+    const form = event.target;
+    const submitter = event.submitter;
+    const message = submitter?.dataset.confirm || form.dataset.confirm;
+    if (!message || confirmedForm === form) return;
+    if (typeof confirmDialog.showModal !== 'function') {
+        if (!window.confirm(message)) event.preventDefault();
+        return;
+    }
+    event.preventDefault();
+    if (confirmDialog.open) return;
+    pendingConfirmation = { form, submitter };
+    confirmDialog.returnValue = 'cancel';
+    confirmDialog.querySelector('h2').textContent = message;
+    confirmDialog.showModal();
+});
+confirmDialog.addEventListener('close', () => {
+    const pending = pendingConfirmation;
+    pendingConfirmation = undefined;
+    if (!pending || confirmDialog.returnValue !== 'confirm') return;
+    confirmedForm = pending.form;
+    try {
+        pending.form.requestSubmit(pending.submitter || undefined);
+    } finally {
+        confirmedForm = undefined;
+    }
 });

@@ -6,4 +6,4 @@ public sealed record TopBarModel(string Title, string HomeUrl, IReadOnlyList<Nav
     bool Welcome, bool AuthScreen);
 
 public sealed record ToastMessage(string Type, string Title, string Message, bool Transient = false,
-    string? ActionLabel = null, string? ActionUrl = null);
+    string? ActionLabel = null, string? ActionUrl = null, string? Detail = null);

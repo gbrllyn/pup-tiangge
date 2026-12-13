@@ -11,6 +11,10 @@
         {
             <a class="toast-link" href="@Model.ActionUrl">@Model.ActionLabel</a>
         }
+        @if (Model.Detail is not null)
+        {
+            <small>@Model.Detail</small>
+        }
     </div>
     @if (Model.Transient)
     {

@@ -5,7 +5,7 @@
     var googleReturnUrl = Model.Seller ? Url.Action("Apply", "Seller") : Model.ReturnUrl;
 }
 <div class="auth-shell">
-    <a class="back" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl"><partial name="_Icon" model='"arrow"' /> Log in</a>
+    <a ui-button="ghost" class="back" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl"><partial name="_Icon" model='"arrow"' /> Log in</a>
     <h1>@ViewData["Title"]</h1>
     <form asp-action="Register" method="post" class="form-stack">
         <partial name="_ValidationToast" model='"ModelOnly"' />
@@ -29,7 +29,7 @@
         <label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" minlength="10" maxlength="72" required><span asp-validation-for="Password"></span>
         <label asp-for="ConfirmPassword"></label><input asp-for="ConfirmPassword" autocomplete="new-password" required><span asp-validation-for="ConfirmPassword"></span>
         <label class="check"><input asp-for="AcceptTerms" required><span>I agree to the <a asp-controller="Home" asp-action="Terms" target="_blank" rel="noopener">Terms of Use and Privacy Notice</a>.</span></label>
-        <button ui-button="primary">Create account</button>
+        <footer class="form-actions"><button ui-button="primary">Create account</button></footer>
     </form>
     <partial name="_GoogleSignIn" model='googleReturnUrl ?? ""' />
     @if (!Model.Seller)

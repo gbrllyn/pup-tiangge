@@ -5,7 +5,7 @@
     var purchase = ViewData["Purchase"] as Row;
 }
 <div class="form-shell">
-<a class="back" asp-action="Seller" asp-route-id="@seller.Id"><partial name="_Icon" model='"arrow"' /> @seller["business_name"]</a>
+<a ui-button="ghost" class="back" asp-action="Seller" asp-route-id="@seller.Id"><partial name="_Icon" model='"arrow"' /> @seller["business_name"]</a>
 <h1>Rate your purchase</h1>
 @if (purchase is not null) { <partial name="_Toast" model='new ToastMessage("success", "Purchase confirmed", $"The seller confirmed your purchase on {Display.Stamp(purchase["confirmed_at"])}. You can leave one review for it.")' /> }
 <form method="post" class="card padded form-stack">
@@ -17,6 +17,6 @@
         }
     </fieldset>
     <label asp-for="Comment">Review (optional)</label><textarea asp-for="Comment" placeholder="Share your experience"></textarea>
-    <button ui-button="primary">Submit review</button>
+    <footer class="form-actions"><button ui-button="primary">Submit review</button></footer>
 </form>
 </div>

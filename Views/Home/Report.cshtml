@@ -1,7 +1,7 @@
 @model ReportForm
 @{ ViewData["Title"] = "Submit a report"; var seller = ViewData["Seller"] as Row; }
 <div class="form-shell">
-<a class="back" asp-action="Seller" asp-route-id="@Model.SellerId"><partial name="_Icon" model='"arrow"' /> @seller?["business_name"]</a>
+<a ui-button="ghost" class="back" asp-action="Seller" asp-route-id="@Model.SellerId"><partial name="_Icon" model='"arrow"' /> @seller?["business_name"]</a>
 <h1>Report @(Model.ProductId.HasValue ? "listing" : Model.ReviewId.HasValue ? "review" : "seller")</h1>
 <form asp-action="Report" method="post" class="card padded form-stack">
     <partial name="_ValidationToast" model='"All"' />
@@ -12,6 +12,6 @@
         { <option value="@reason">@Display.Label(reason)</option> }
     </select>
     <label asp-for="Reason">What happened?</label><textarea asp-for="Reason" required></textarea>
-    <button ui-button="primary">Submit report</button>
+    <footer class="form-actions"><button ui-button="primary">Submit report</button></footer>
 </form>
 </div>

@@ -13,7 +13,7 @@
     {
         <form asp-action="Qr" method="post" enctype="multipart/form-data" class="card padded form-stack">
             <label class="upload"><partial name="_Icon" model='"qr"' /><strong>Choose a payment QR image</strong><small>PNG, JPEG, or WebP · Up to 2 MB</small><input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" required></label>
-            <button ui-button="primary">@(dashboard.HasQr ? "Replace QR code" : "Upload QR code")</button>
+            <footer class="form-actions"><button ui-button="primary">@(dashboard.HasQr ? "Replace QR code" : "Upload QR code")</button></footer>
         </form>
     }
     @if (dashboard.HasQr)
@@ -26,7 +26,7 @@
     <form asp-action="Store" method="post" enctype="multipart/form-data" class="card padded form-stack">
         <partial name="_ValidationToast" model='"All"' />
         <partial name="_StoreFields" model="Model" />
-        <button ui-button="primary">Save changes</button>
+        <footer class="form-actions"><button ui-button="primary">Save changes</button></footer>
     </form>
 </section>
 </div>

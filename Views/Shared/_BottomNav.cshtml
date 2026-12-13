@@ -5,7 +5,15 @@
 <nav class="bottom-nav @(active >= 0 ? "has-current" : "")" aria-label="Main navigation"
      data-bottom-nav data-current="@active" style="--tab-count: @Model.Count; --tab-index: @Math.Max(active, 0)">
     <div class="bottom-nav-art" aria-hidden="true">
-        <div class="bottom-nav-surface"></div>
+        <svg class="bottom-nav-surface" width="100%" height="100%" focusable="false">
+            <mask id="bottom-nav-notch">
+                <rect width="100%" height="100%" fill="white" />
+                <g class="bottom-nav-cutout">
+                    <path d="M-46-6H46V0C37 0 33 4 29 12C23 25 13 33 0 33S-23 25-29 12C-33 4-37 0-46 0Z" fill="black" />
+                </g>
+            </mask>
+            <rect width="100%" height="100%" rx="24" fill="white" mask="url(#bottom-nav-notch)" />
+        </svg>
     </div>
     <span class="bottom-nav-bubble" aria-hidden="true"></span>
     @foreach (var item in Model)

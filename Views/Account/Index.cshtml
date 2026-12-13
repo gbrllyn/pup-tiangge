@@ -14,7 +14,7 @@
     {
         @if (account.True("google_connected"))
         {
-            <p>Google account connected</p>
+            <partial name="_Toast" model='new ToastMessage("success", "Google account connected", "")' />
         }
         else
         {
@@ -33,10 +33,18 @@
         <div class="stack">
         @foreach (var notification in notifications)
         {
-            <article class="card seller-row @(notification.True("is_read") ? null : "unread")">
-                <span class="icon-tile"><partial name="_Icon" model='"bell"' /></span>
-                <div class="row-body"><strong>@notification["message"]</strong><small>@Display.Stamp(notification["created_at"])</small></div>
-            </article>
+            var (type, title) = notification["type"] switch
+            {
+                "application_verified" => ("success", "Permit approved"),
+                "application_needs_correction" => ("warning", "Corrections requested"),
+                "application_rejected" => ("error", "Application rejected"),
+                "purchase_confirmed" => ("success", "Purchase confirmed"),
+                "schedule_reminder" => ("info", "Schedule reminder"),
+                _ => ("info", Display.Label(notification["type"]))
+            };
+            <div class="notification-entry @(notification.True("is_read") ? null : "unread")">
+                <partial name="_Toast" model='new ToastMessage(type, title, notification["message"], Detail: Display.Stamp(notification["created_at"]))' />
+            </div>
         }
         </div>
         @if (notifications.Count == 0) { <p class="empty">You have no notifications yet.</p> }
@@ -46,7 +54,7 @@
         <form asp-action="Preferences" method="post" class="card padded form-stack">
             <label class="toggle"><span>Schedule reminders and changes</span><input type="checkbox" name="schedules" value="true" checked="@account.True("notify_schedule_reminders")"></label>
             <label class="toggle"><span>New listings and announcements</span><input type="checkbox" name="listings" value="true" checked="@account.True("notify_followed_listings")"></label>
-            <button ui-button="primary" class="profile-button preference-save" aria-label="Save notification preferences">Save</button>
+            <footer class="form-actions"><button ui-button="primary" class="profile-button preference-save" aria-label="Save notification preferences">Save</button></footer>
         </form>
     </section>
     <section>

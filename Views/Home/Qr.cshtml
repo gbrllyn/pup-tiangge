@@ -1,7 +1,7 @@
 @model Row
 @{ ViewData["Title"] = "Pay via QR"; }
 <div class="form-shell">
-<a class="back" asp-action="Seller" asp-route-id="@Model.Id"><partial name="_Icon" model='"arrow"' /> @Model["business_name"]</a>
+<a ui-button="ghost" class="back" asp-action="Seller" asp-route-id="@Model.Id"><partial name="_Icon" model='"arrow"' /> @Model["business_name"]</a>
 <h1>Pay via QR</h1>
 <partial name="_Toast" model='new ToastMessage("info", "Payments outside Tiangge", "Payments happen outside PUP Tiangge. The marketplace does not process, confirm, or guarantee payments.")' />
 <img class="qr-image card" src="@Url.Action("Qr", "Media", new { id = Model.Id })" alt="Payment QR for @Model["business_name"]">

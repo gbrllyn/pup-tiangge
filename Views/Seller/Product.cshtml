@@ -1,7 +1,7 @@
 @model ProductForm
 @{ var item = ViewData["Item"] as Row; var gallery = (List<Row>)ViewData["Gallery"]!; var id = item?.Id ?? 0; ViewData["Title"] = id > 0 ? "Edit product" : "Add product"; }
 <div class="form-shell">
-<a class="back" asp-action="Products"><partial name="_Icon" model='"arrow"' /> My products</a>
+<a ui-button="ghost" class="back" asp-action="Products"><partial name="_Icon" model='"arrow"' /> My products</a>
 <h1>@ViewData["Title"]</h1>
 <form asp-action="Product" asp-route-id="@id" method="post" enctype="multipart/form-data" class="card padded form-stack">
     <partial name="_ValidationToast" model='"All"' />
@@ -29,6 +29,6 @@
         @foreach (var status in new[] { "available", "unavailable", "out_of_stock" })
         { <label><input type="radio" name="Availability" value="@status" checked="@(status == Model.Availability)" required><span>@Display.Label(status)</span></label> }
     </fieldset>
-    <button ui-button="primary">Save product</button>
+    <footer class="form-actions"><button ui-button="primary">Save product</button></footer>
 </form>
 </div>

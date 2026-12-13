@@ -4,7 +4,7 @@
     ViewData["Title"] = "Manage account";
 }
 <div class="form-shell stack">
-    <a class="back" asp-action="List" asp-route-section="users"><partial name="_Icon" model='"arrow"' /> Users</a>
+    <a ui-button="ghost" class="back" asp-action="List" asp-route-section="users"><partial name="_Icon" model='"arrow"' /> Users</a>
     <header class="section-head">
         <h1>Manage account</h1>
         <partial name="_Status" model='account["status"]' />
@@ -16,7 +16,7 @@
         <label asp-for="Email"></label><input asp-for="Email" type="email" required maxlength="100">
         <label asp-for="NewPassword"></label><input asp-for="NewPassword" autocomplete="new-password" minlength="10" maxlength="72" aria-describedby="password-help">
         <small id="password-help">Leave blank to keep the current password. Setting a new password signs the user out of existing sessions.</small>
-        <button ui-button="primary">Save changes</button>
+        <footer class="form-actions"><button ui-button="primary">Save changes</button></footer>
     </form>
     @if (account["role"] != "admin")
     {
@@ -26,7 +26,7 @@
                 <button ui-button="soft" name="suspend" value="@(active ? "true" : "false")">@(active ? "Suspend" : "Restore")</button>
             </form>
             <form asp-action="DeleteUser" asp-route-id="@account.Id" method="post" data-confirm="Permanently delete this account and its private uploads?">
-                <button ui-button="danger-button">Delete account</button>
+                <footer class="form-actions"><button ui-button="danger-button">Delete account</button></footer>
             </form>
         </div>
     }
