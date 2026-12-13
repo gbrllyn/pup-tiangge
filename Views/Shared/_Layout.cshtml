@@ -38,11 +38,15 @@
     <meta name="theme-color" content="@(welcome ? "#8C1F3C" : "#FFFFFF")">
     <title>@title | PUP Tiangge</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    @await RenderSectionAsync("Styles", required: false)
     <script src="~/js/site.js" asp-append-version="true" defer></script>
 </head>
 <body class="@(welcome ? "welcome-page" : bare ? "auth-page" : "app-page")">
 <a class="skip" href="#main">Skip to content</a>
-<partial name="_TopBar" model="topBar" />
+@if (!welcome)
+{
+    <partial name="_TopBar" model="topBar" />
+}
 <partial name="_ToastProvider" />
 <main id="main" tabindex="-1" class="@(welcome ? "welcome-shell" : bare ? "wide main auth-main" : "wide main")">
     @RenderBody()

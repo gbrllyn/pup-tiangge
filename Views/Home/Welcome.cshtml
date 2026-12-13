@@ -2,26 +2,58 @@
     ViewData["Title"] = "Welcome";
     ViewData["Welcome"] = true;
 }
-<section class="welcome-hero" aria-labelledby="welcome-title">
-    <img class="welcome-cover" src="~/brand/pup-overview.jpg" asp-append-version="true" width="2000" height="1275"
-         alt="Aerial view of the PUP Sta. Mesa campus" fetchpriority="high">
-    <div class="welcome-copy">
-        <h1 id="welcome-title">PUP Tiangge <span>Marketplace</span></h1>
-        <p>PUP's official student-to-student marketplace is here! Join fellow PUPians to buy, sell, thrift, and explore original student-made products, food, arts, crafts, and academic services.</p>
-        <div class="welcome-actions">
-            <a ui-button="primary" asp-route="marketplace">Explore marketplace</a>
-            @if (User.IsInRole("admin"))
-            {
-                <a ui-button="outline" asp-controller="Admin" asp-action="Index">Admin console</a>
-            }
-            else
-            {
-                <a ui-button="outline" asp-controller="Seller" asp-action="Apply">Sell your items</a>
-            }
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/welcome.css" asp-append-version="true">
+}
+
+<div class="welcome-circles" aria-hidden="true">
+    <span class="welcome-circle circle-pink"></span>
+    <span class="welcome-circle circle-purple"></span>
+    <span class="welcome-circle circle-gold"></span>
+    <span class="welcome-circle circle-blue"></span>
+    <span class="welcome-circle circle-center"></span>
+    <span class="welcome-circle circle-dot-gold"></span>
+    <span class="welcome-circle circle-dot-rose"></span>
+    <span class="welcome-circle circle-dot-blue"></span>
+</div>
+
+<section class="welcome-stage" aria-labelledby="welcome-title">
+    <div class="welcome-content">
+        <h1 id="welcome-title">
+            <span class="welcome-greeting">Welcome to</span>
+            <span class="welcome-name">PUP<br>Tiangge</span>
+        </h1>
+        <div class="welcome-choices">
+            <a ui-button="primary" class="welcome-choice" asp-route="marketplace">
+                Go to Marketplace <partial name="_Icon" model='"next"' />
+            </a>
+            <a ui-button="outline" class="welcome-choice" asp-controller="Seller" asp-action="Apply">
+                Be a Seller <partial name="_Icon" model='"plus"' />
+            </a>
+        </div>
+    </div>
+
+    <div class="welcome-previews" aria-hidden="true">
+        <div class="card product-card welcome-preview preview-food">
+            <div class="product-picture">
+                <span class="preview-sticker"><partial name="_Icon" model='"soup"' /></span>
+            </div>
+            <div class="product-copy">
+                <strong>Pork siomai</strong>
+                <span class="price">₱35.00</span>
+                <small>Food &amp; beverages</small>
+            </div>
+        </div>
+        <div class="card product-card welcome-preview preview-craft">
+            <div class="product-picture">
+                <span class="preview-sticker"><partial name="_Icon" model='"gem"' /></span>
+            </div>
+            <div class="product-copy">
+                <strong>Crochet keychain</strong>
+                <span class="price">₱65.00</span>
+                <small>Arts &amp; crafts</small>
+            </div>
         </div>
     </div>
 </section>
-<footer class="welcome-footer">
-    <img src="~/brand/sellers-strip.png" asp-append-version="true" width="342" height="88" alt="">
-    <p>EST. 2026&nbsp; PUP STA. MESA, MANILA</p>
-</footer>
