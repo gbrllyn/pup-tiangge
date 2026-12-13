@@ -16,7 +16,24 @@ public sealed class HomeController(Marketplace market) : AppController(market)
             query.ContainsKey("min") || query.ContainsKey("max") || query.ContainsKey("availability") ||
             query.ContainsKey("page"))
             return LocalRedirect(Url.RouteUrl("marketplace") + Request.QueryString.Value);
-        return View();
+        var (categories, areas) = Market.Reference();
+        int? CategoryId(string name) => categories.Find(category =>
+            string.Equals(category["name"], name, StringComparison.OrdinalIgnoreCase))?.Id;
+        string Sellers(int? category = null) => Url.RouteUrl("marketplace", new { tab = "sellers", category })!;
+        var lagoon = areas.Find(area => string.Equals(area["name"], "Lagoon", StringComparison.OrdinalIgnoreCase));
+        var stalls = Url.RouteUrl("marketplace", new
+        {
+            tab = "schedules", area = lagoon?.Id, date = Marketplace.CampusToday().ToString("yyyy-MM-dd")
+        })!;
+
+        return View(new PatchCardModel[]
+        {
+            new(PatchShape.Oval, "Food", "Meryenda run, tara", "soup", Sellers(CategoryId("Food & Beverages"))),
+            new(PatchShape.Hexagon, "Anik-aniks", "Pang-ayos ng bag mo", "bag", Sellers(CategoryId("Arts & Crafts"))),
+            new(PatchShape.Circle, "Jewelry", "Bagay sa’yo ’to", "gem", Sellers(CategoryId("Jewelry & Accessories"))),
+            new(PatchShape.Cloud, "Stalls", "Lakad-lakad sa Lagoon", "rainbow", stalls),
+            new(PatchShape.Pill, "See all sellers", "Tingnan lahat ng sellers", "next", Sellers())
+        });
     }
 
     public IActionResult Index(BrowseFilter filter)

@@ -1,3 +1,4 @@
+@model IReadOnlyList<PatchCardModel>
 @{
     ViewData["Title"] = "Welcome";
     ViewData["Welcome"] = true;
@@ -34,26 +35,13 @@
         </div>
     </div>
 
-    <div class="welcome-previews" aria-hidden="true">
-        <div class="card product-card welcome-preview preview-food">
-            <div class="product-picture">
-                <span class="preview-sticker"><partial name="_Icon" model='"soup"' /></span>
-            </div>
-            <div class="product-copy">
-                <strong>Pork siomai</strong>
-                <span class="price">₱35.00</span>
-                <small>Food &amp; beverages</small>
-            </div>
+    <section class="welcome-discovery" aria-labelledby="welcome-discovery-title">
+        <h2 id="welcome-discovery-title">Find your favorite PUP Lagoon sellers here.</h2>
+        <div class="welcome-patches">
+            @foreach (var patch in Model)
+            {
+                <partial name="_PatchCard" model="patch" />
+            }
         </div>
-        <div class="card product-card welcome-preview preview-craft">
-            <div class="product-picture">
-                <span class="preview-sticker"><partial name="_Icon" model='"gem"' /></span>
-            </div>
-            <div class="product-copy">
-                <strong>Crochet keychain</strong>
-                <span class="price">₱65.00</span>
-                <small>Arts &amp; crafts</small>
-            </div>
-        </div>
-    </div>
+    </section>
 </section>
