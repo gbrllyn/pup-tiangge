@@ -6,19 +6,27 @@ namespace Tiangge.Controllers;
 
 public sealed class MediaController(Marketplace market) : AppController(market)
 {
-    public IActionResult Image(Guid id) => Asset(Market.Image(id, Viewer, IsAdmin));
+    public async Task<IActionResult> Image(Guid id) =>
+        await Market.Image(id, Viewer, IsAdmin, OpenResponse) ? new EmptyResult() : NotFound();
 
     [Authorize]
-    public IActionResult Permit(int id)
+    public async Task<IActionResult> Permit(int id) =>
+        await Market.Permit(id, Viewer, IsAdmin, (type, length) =>
+        {
+            Response.Headers.ContentDisposition = $"attachment; filename=permit-{id}{Extension(type)}";
+            return OpenResponse(type, length);
+        }) ? new EmptyResult() : NotFound();
+
+    [Authorize]
+    public async Task<IActionResult> Qr(int id) =>
+        await Market.Qr(id, Viewer, OpenResponse) ? new EmptyResult() : NotFound();
+
+    private Stream OpenResponse(string type, long length)
     {
-        var upload = Market.Permit(id, Viewer, IsAdmin);
-        return upload is null ? NotFound() : File(upload.Content, upload.Type, "permit-" + id + Extension(upload.Type));
+        Response.ContentType = type;
+        Response.ContentLength = length;
+        return Response.Body;
     }
-
-    [Authorize]
-    public IActionResult Qr(int id) => Asset(Market.Qr(id, Viewer));
-
-    private IActionResult Asset(Upload? upload) => upload is null ? NotFound() : File(upload.Content, upload.Type);
 
     private static string Extension(string type) => type switch
     {

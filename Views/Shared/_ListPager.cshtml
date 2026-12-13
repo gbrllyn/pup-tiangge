@@ -1,0 +1,21 @@
+@model SectionPager
+@{
+    var page = Model.Page;
+    string PageUrl(int number)
+    {
+        var route = new RouteValueDictionary(ViewContext.RouteData.Values);
+        foreach (var value in ViewContext.HttpContext.Request.Query)
+            route.TryAdd(value.Key, value.Value.ToString());
+        route[Model.Parameter] = number;
+        route["pageSize"] = page.Size;
+        return Url.Action(route["action"]?.ToString(), route["controller"]?.ToString(), route, protocol: null, host: null, fragment: Model.Fragment)!;
+    }
+}
+@if (page.Page > 1 || page.HasMore)
+{
+    <nav class="actions pagination" aria-label="Result pages">
+        @if (page.Page > 1) { <a ui-button="outline" href="@PageUrl(page.Page - 1)">Previous</a> }
+        <span>Page @(page.Page)</span>
+        @if (page.HasMore) { <a ui-button="outline" href="@PageUrl(page.Page + 1)">Next</a> }
+    </nav>
+}

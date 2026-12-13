@@ -1,3 +1,5 @@
+using Npgsql;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.Identity;
 using Tiangge.Data;
 using Tiangge.Models;
@@ -5,24 +7,25 @@ using Tiangge.Models;
 namespace Tiangge.Services;
 
 public sealed class RuleException(string message) : Exception(message);
-public sealed record Upload(string Type, byte[] Content);
+public sealed record Upload(string Type, IFormFile File);
 
-public sealed partial class Marketplace(Database database, PasswordHasher<string> hasher)
+public sealed partial class Marketplace(Database database, PasswordHasher<string> hasher, IHttpContextAccessor http, IMemoryCache cache, NotificationQueue notifications)
 {
     private static readonly string[] Availability = ["available", "unavailable", "out_of_stock"];
     private static readonly string[] ScheduleStatus = ["scheduled", "available", "temporarily_unavailable", "finished", "cancelled"];
     private static readonly string[] ReportReasons = ["misleading_spam", "inappropriate", "scam", "wrong_info", "refused_confirmation", "other"];
 
-    private T Run<T>(int id, string role, Func<Session, T> work) => database.Run(id, role, work);
+    private Task<T> Run<T>(int id, string role, Func<Session, Task<T>> work, CancellationToken cancellationToken = default) =>
+        database.Run(id, role, work, cancellationToken.CanBeCanceled ? cancellationToken : http.HttpContext?.RequestAborted ?? default);
 
-    private T As<T>(int id, Func<Session, T> work) => Run(id, "member", work);
+    private Task<T> As<T>(int id, Func<Session, Task<T>> work) => Run(id, "member", work);
 
-    private T Admin<T>(int id, Func<Session, T> work, bool updateActor = false) => Run(id, "admin", db =>
+    private Task<T> Admin<T>(int id, Func<Session, Task<T>> work, bool updateActor = false) => Run(id, "admin", async db =>
     {
         var actorQuery = "SELECT id FROM users WHERE id=$1 AND role='admin' AND status='active'";
-        Need(db.One(actorQuery + (updateActor ? " FOR UPDATE" : " FOR SHARE"), id) is not null,
+        Need(await db.One(actorQuery + (updateActor ? " FOR UPDATE" : " FOR SHARE"), id) is not null,
             "Administrator access is required.");
-        return work(db);
+        return await work(db);
     });
 
     private static void Need(bool condition, string message)
@@ -31,122 +34,173 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
             throw new RuleException(message);
     }
 
-    private static bool Exists(Session db, string sql, params object?[] args) => db.One(sql, args) is not null;
+    private static async Task<bool> Exists(Session db, string sql, params object?[] args) => await db.One(sql, args) is not null;
     private static Row Required(Row? row, string message) => row ?? throw new RuleException(message);
-    private static string Email(string email) => email.Trim().ToLowerInvariant();
+    private static string Email(string email) => email.Trim();
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-    private static List<Row> Categories(Session db) => db.Query("SELECT * FROM categories ORDER BY id");
-    private static List<Row> Areas(Session db) => db.Query("SELECT * FROM selling_areas WHERE is_active ORDER BY name");
-    public (List<Row> Categories, List<Row> Areas) Reference() => Run(0, "guest", db => (Categories(db), Areas(db)));
+    private const string ReferenceCacheKey = "marketplace-reference";
+    public async Task<(List<Row> Categories, List<Row> Areas)> Reference(CancellationToken cancellationToken = default) =>
+        (await cache.GetOrCreateAsync(ReferenceCacheKey, entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+            return Run(0, "guest", async db => (
+                await db.Query("SELECT id,name,short_name,icon,description FROM categories ORDER BY id"),
+                await db.Query("SELECT id,name,description FROM selling_areas WHERE is_active ORDER BY name,id")),
+                cancellationToken);
+        }))!;
 
-    public Row? Session(int id) => Run(id, "member", db =>
-        db.One("SELECT id, first_name, role, session_version FROM users WHERE id=$1 AND status='active'", id));
+    public Task<Row?> Session(int id, CancellationToken cancellationToken) => database.ActiveSession(id, cancellationToken);
 
-    public Row? Authenticate(LoginForm form) => Run(0, "guest", db =>
+    public Task<Row?> Authenticate(LoginForm form, CancellationToken cancellationToken) => Run(0, "guest", async db =>
     {
-        var account = db.One("SELECT id, first_name, role, password_hash, session_version FROM users WHERE lower(email)=$1 AND status='active'", Email(form.Email));
-        if (account is null)
+        var account = await db.One("""
+            SELECT id,first_name,role,password_hash,session_version,failed_logins,
+                   coalesce(lockout_until > now(),false) AS locked
+            FROM users WHERE normalized_email=normalize_account_email($1) AND status='active'
+            """, Email(form.Email));
+        if (account is null || account.True("locked") || account["password_hash"].Length == 0)
             return null;
+
         var hash = account["password_hash"];
-        if (hash.Length == 0)
+        var valid = hash.StartsWith("$2", StringComparison.Ordinal)
+            ? (await db.One("SELECT crypt($1, $2)=$2 AS matches", form.Password, hash))!.True("matches")
+            : hasher.VerifyHashedPassword("", hash, form.Password) != PasswordVerificationResult.Failed;
+        if (!valid)
+        {
+            await db.Execute("""
+                UPDATE users SET
+                    failed_logins=CASE WHEN lockout_until<=now() OR failed_logins>=5 THEN 1 ELSE failed_logins+1 END,
+                    lockout_until=CASE WHEN lockout_until IS NULL AND failed_logins=4 THEN now()+interval '5 minutes' ELSE NULL END
+                WHERE id=$1 AND password_hash=$2 AND (lockout_until IS NULL OR lockout_until<=now())
+                """, account.Id, hash);
             return null;
-        if (hash.StartsWith("$2", StringComparison.Ordinal))
-            return db.One("SELECT crypt($1, $2)=$2 AS matches", form.Password, hash)!.True("matches") ? account : null;
-        return hasher.VerifyHashedPassword("", hash, form.Password) != PasswordVerificationResult.Failed ? account : null;
-    });
-
-    public Row Register(RegisterForm form)
-    {
-        Need(form.AcceptTerms, "Accept the Terms of Use and Privacy Notice to create an account.");
-        try
-        {
-            return Run(0, "guest", db => db.One("""
-                INSERT INTO users(first_name,last_name,email,password_hash,accepted_terms_at)
-                VALUES($1,$2,$3,$4,now()) RETURNING id,first_name,role,session_version
-                """, form.FirstName.Trim(), form.LastName.Trim(), Email(form.Email), hasher.HashPassword("", form.Password))!);
         }
-        catch (DatabaseException error) when (error.Code == "23505")
-        {
-            throw new RuleException("An account already uses this email address.");
-        }
-    }
 
-    public Row? Personal(int id) => As(id, db => db.One("""
+        if (account.Int("failed_logins") == 0)
+            return account;
+        return await db.One("""
+            UPDATE users SET failed_logins=0,lockout_until=NULL
+            WHERE id=$1 AND password_hash=$2 AND status='active' AND (lockout_until IS NULL OR lockout_until<=now())
+            RETURNING id,first_name,role,session_version
+            """, account.Id, hash);
+    }, cancellationToken);
+
+    public Task<Row?> Personal(int id) => As(id, async db => await db.One("""
         SELECT first_name,last_name,email,notify_schedule_reminders,notify_followed_listings,
                google_subject IS NOT NULL AS google_connected FROM users WHERE id=$1
         """, id));
 
-    public void UpdateAccount(int id, ProfileForm form)
+    public async Task UpdateAccount(int id, ProfileForm form)
     {
         try
         {
-            As(id, db => db.One("""
+            await As(id, async db => await db.One("""
                 UPDATE users SET first_name=$2,last_name=$3,email=$4 WHERE id=$1 AND status='active' RETURNING id
                 """, id, form.FirstName.Trim(), form.LastName.Trim(), Email(form.Email)));
         }
-        catch (DatabaseException error) when (error.Code == "23505")
+        catch (PostgresException error) when (IsDuplicateEmail(error))
         {
             throw new RuleException("An account already uses this email address.");
         }
     }
 
-    public void Preferences(int id, bool schedules, bool listings) => As(id, db =>
-        db.One("UPDATE users SET notify_schedule_reminders=$2,notify_followed_listings=$3 WHERE id=$1 RETURNING id",
+    public Task Preferences(int id, bool schedules, bool listings) => As(id, async db =>
+        await db.One("UPDATE users SET notify_schedule_reminders=$2,notify_followed_listings=$3 WHERE id=$1 RETURNING id",
             id, schedules, listings));
 
-    public List<Row> Notifications(int id) => As(id, db => db.Query(
-        "SELECT * FROM notifications WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100", id));
+    public Task<List<Row>> Notifications(int id, ListPage paging) => As(id, db => db.Query("""
+        SELECT id,type,message,created_at,is_read FROM notifications
+        WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3
+        """, id, paging.Limit, paging.Offset));
 
-    public void ReadNotifications(int id) => As(id, db =>
-        db.One("UPDATE notifications SET is_read=true WHERE user_id=$1 AND NOT is_read RETURNING id", id));
+    public Task<bool> HasUnreadNotifications(int id) => As(id, db => Exists(db,
+        "SELECT id FROM notifications WHERE user_id=$1 AND NOT is_read LIMIT 1", id));
 
-    public List<Row> Following(int id) => As(id, db => db.Query("""
-        SELECT s.id,s.business_name,s.description FROM follows f JOIN public_seller_profiles s ON s.id=f.seller_id
-        WHERE f.user_id=$1 ORDER BY s.business_name
-        """, id));
-
-    public void DeleteAccount(int id) => As(id, db =>
+    public Task ReadNotifications(int id) => As(id, async db =>
     {
-        Need(Exists(db, "SELECT id FROM users WHERE id=$1 AND role<>'admin' AND status='active' FOR UPDATE", id),
-            "This account cannot be deleted here.");
-        AnonymizeAccount(db, id);
+        await db.Execute("UPDATE notifications SET is_read=true WHERE user_id=$1 AND NOT is_read", id);
         return true;
     });
 
-    private static void AnonymizeAccount(Session db, int id)
+    public Task<List<Row>> Following(int id, ListPage paging) => As(id, db => db.Query("""
+        SELECT s.id,s.business_name FROM follows f JOIN public_seller_profiles s ON s.id=f.seller_id
+        WHERE f.user_id=$1 ORDER BY s.business_name,s.id LIMIT $2 OFFSET $3
+        """, id, paging.Limit, paging.Offset));
+
+    public Task DeleteAccount(int id) => As(id, async db =>
     {
-        db.Execute("""
+        Need(await Exists(db, "SELECT id FROM users WHERE id=$1 AND role<>'admin' AND status='active' FOR UPDATE", id),
+            "This account cannot be deleted here.");
+        await AnonymizeAccount(db, id);
+        return true;
+    });
+
+    private static async Task AnonymizeAccount(Session db, int id)
+    {
+        await db.Execute("""
             UPDATE users SET first_name='Deleted',last_name='User',email='deleted-'||id||'@deleted.invalid',
             password_hash='x',status='deleted',notify_schedule_reminders=false,notify_followed_listings=false,accepted_terms_at=NULL,
             google_subject=NULL,session_version=session_version+1
             WHERE id=$1
             """, id);
-        db.Execute("""
+        await db.Execute("""
             UPDATE seller_profiles SET is_public=false,business_name='Deleted seller '||id,avatar_url=NULL,cover_url=NULL,
             description=NULL,contact_info=NULL WHERE user_id=$1
             """, id);
-        db.Execute("DELETE FROM social_links WHERE seller_id IN (SELECT id FROM seller_profiles WHERE user_id=$1)", id);
-        db.Execute("DELETE FROM qr_codes WHERE seller_id IN (SELECT id FROM seller_profiles WHERE user_id=$1)", id);
-        db.Execute("DELETE FROM follows WHERE user_id=$1 OR seller_id IN (SELECT id FROM seller_profiles WHERE user_id=$1)", id);
-        db.Execute("DELETE FROM notifications WHERE user_id=$1", id);
-        db.Execute("DELETE FROM uploads WHERE user_id=$1", id);
-        db.Execute("UPDATE permits SET file_url='',permit_number=NULL WHERE application_id IN (SELECT id FROM seller_applications WHERE user_id=$1)", id);
+        await db.Execute("DELETE FROM social_links WHERE seller_id IN (SELECT id FROM seller_profiles WHERE user_id=$1)", id);
+        await db.Execute("DELETE FROM qr_codes WHERE seller_id IN (SELECT id FROM seller_profiles WHERE user_id=$1)", id);
+        await db.Execute("DELETE FROM follows WHERE user_id=$1 OR seller_id IN (SELECT id FROM seller_profiles WHERE user_id=$1)", id);
+        await db.Execute("DELETE FROM notifications WHERE user_id=$1", id);
+        await db.Execute("DELETE FROM uploads WHERE user_id=$1", id);
+        await db.Execute("UPDATE permits SET file_url='',permit_number=NULL WHERE application_id IN (SELECT id FROM seller_applications WHERE user_id=$1)", id);
     }
 
-    internal static void Notify(Session db, int id, string type, string message) =>
-        db.Execute("INSERT INTO notifications(user_id,type,message) VALUES($1,$2,$3)", id, type, message);
+    internal static async Task Notify(Session db, int id, string type, string message) =>
+        await db.Execute("INSERT INTO notifications(user_id,type,message) VALUES($1,$2,$3)", id, type, message);
 
-    private static void NotifyFollowers(Session db, int seller, string type, string message, bool schedule) =>
-        db.Execute("""
-            INSERT INTO notifications(user_id,type,message)
-            SELECT u.id,$2,$3 FROM follows f JOIN users u ON u.id=f.user_id
-            WHERE f.seller_id=$1 AND u.status='active' AND
-                CASE WHEN $4::boolean THEN u.notify_schedule_reminders ELSE u.notify_followed_listings END
-            """, seller, type, message, schedule);
+    internal const int NotificationBatchSize = 500;
 
-    public void SendReminders() => Run(0, "service", db =>
+    private async Task NotifyFollowers(Session db, int seller, string type, string message, bool schedule)
     {
-        db.Execute("""
+        await db.Execute("""
+            INSERT INTO follower_notification_jobs(seller_id,type,message,schedule) VALUES($1,$2,$3,$4)
+            """, seller, type, message, schedule);
+        db.Committed += notifications.Wake;
+    }
+
+    public Task<int?> DeliverFollowerBatch(CancellationToken cancellationToken) => Run<int?>(0, "service", async db =>
+    {
+        var job = await db.One("""
+            SELECT id,seller_id,type,message,schedule,last_user_id FROM follower_notification_jobs
+            ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED
+            """);
+        if (job is null)
+            return null;
+
+        var batch = (await db.One("""
+            WITH recipients AS (
+                SELECT f.user_id FROM follows f JOIN users u ON u.id=f.user_id
+                WHERE f.seller_id=$1 AND f.user_id>$2 AND u.status='active' AND
+                    CASE WHEN $3::boolean THEN u.notify_schedule_reminders ELSE u.notify_followed_listings END
+                ORDER BY f.user_id LIMIT $4
+            ), written AS (
+                INSERT INTO notifications(user_id,type,message)
+                SELECT user_id,$5,$6 FROM recipients RETURNING user_id
+            )
+            SELECT count(*) AS count,max(user_id) AS last_user_id FROM written
+            """, job.Int("seller_id"), job.Int("last_user_id"), job.True("schedule"),
+            NotificationBatchSize, job["type"], job["message"]))!;
+        var count = batch.Int("count");
+        if (count < NotificationBatchSize)
+            await db.Execute("DELETE FROM follower_notification_jobs WHERE id=$1", job["id"]);
+        else
+            await db.Execute("UPDATE follower_notification_jobs SET last_user_id=$2 WHERE id=$1", job["id"], batch.Int("last_user_id"));
+        return count;
+    }, cancellationToken);
+
+    public Task<int> SendReminders(CancellationToken cancellationToken) => Run(0, "service", async db =>
+    {
+        var result = await db.One("""
             WITH due AS (
                 SELECT sc.id, f.user_id, sc.sell_date, s.business_name, a.name AS area
                 FROM public_schedules sc JOIN public_seller_profiles s ON s.id=sc.seller_id
@@ -155,35 +209,21 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
                 WHERE sc.sell_date=CURRENT_DATE AND sc.end_time>LOCALTIME
                   AND sc.status IN ('scheduled','available','temporarily_unavailable')
                   AND u.status='active' AND u.notify_schedule_reminders
+                  AND NOT EXISTS (SELECT 1 FROM schedule_reminders_sent n WHERE
+                      n.schedule_id=sc.id AND n.user_id=f.user_id AND n.sell_date=sc.sell_date)
+                ORDER BY sc.id,f.user_id LIMIT $1
             ), added AS (
                 INSERT INTO schedule_reminders_sent(schedule_id,user_id,sell_date)
                 SELECT id,user_id,sell_date FROM due ON CONFLICT DO NOTHING
                 RETURNING schedule_id,user_id,sell_date
+            ), written AS (
+                INSERT INTO notifications(user_id,type,message)
+                SELECT due.user_id,'schedule_reminder',due.business_name||' is scheduled today at '||due.area||'.'
+                FROM due JOIN added ON added.schedule_id=due.id AND added.user_id=due.user_id AND added.sell_date=due.sell_date
+                RETURNING id
             )
-            INSERT INTO notifications(user_id,type,message)
-            SELECT due.user_id,'schedule_reminder',due.business_name||' is scheduled today at '||due.area||'.'
-            FROM due JOIN added ON added.schedule_id=due.id AND added.user_id=due.user_id AND added.sell_date=due.sell_date
-            """);
-        return true;
-    });
-}
-
-public sealed class ScheduleReminders(IServiceScopeFactory scopes, ILogger<ScheduleReminders> logger) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken cancellationToken)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
-        while (await timer.WaitForNextTickAsync(cancellationToken))
-        {
-            try
-            {
-                using var scope = scopes.CreateScope();
-                scope.ServiceProvider.GetRequiredService<Marketplace>().SendReminders();
-            }
-            catch (Exception error)
-            {
-                logger.LogError(error, "Could not create upcoming schedule reminders.");
-            }
-        }
-    }
+            SELECT count(*) AS count FROM written
+            """, NotificationBatchSize);
+        return result!.Int("count");
+    }, cancellationToken);
 }

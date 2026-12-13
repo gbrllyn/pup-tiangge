@@ -1,3 +1,4 @@
+@inject IWebHostEnvironment WebHost
 @model string
 @inject IConfiguration Configuration
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
@@ -10,7 +11,7 @@
         !Context.Request.Cookies.ContainsKey(Tiangge.Controllers.AccountController.PauseGoogleCookie);
     var token = Antiforgery.GetAndStoreTokens(Context).RequestToken!;
     var nonce = Tiangge.Controllers.AccountController.GoogleNonce(token);
-    <form id="google-sign-in" asp-controller="Account" asp-action="GoogleSignIn" asp-antiforgery="false" method="post" hidden>
+    <form id="google-sign-in" data-google-form asp-controller="Account" asp-action="GoogleSignIn" asp-antiforgery="false" method="post" hidden>
         <input type="hidden" name="__RequestVerificationToken" value="@token">
         <input type="hidden" name="credential">
         <input type="hidden" name="returnUrl" value="@Model">
@@ -18,6 +19,18 @@
     <div id="g_id_onload" data-client_id="@clientId" data-callback="submitGoogleCredential" data-nonce="@nonce"
          data-auto_prompt="@(autoSignIn ? "true" : "false")" data-auto_select="@(autoSignIn ? "true" : "false")"></div>
     <div class="g_id_signin" data-type="standard" data-text="continue_with" data-use_fedcm_for_button="true"></div>
-    <script src="~/js/google-sign-in.js" asp-append-version="true" defer></script>
+    <environment include="Development">
+        <script src="~/js/google-sign-in.js" asp-append-version="true" defer></script>
+    </environment>
+    <environment exclude="Development">
+        @if (WebHost.WebRootFileProvider.GetFileInfo("dist/js/google-sign-in.js").Exists)
+        {
+            <script src="~/dist/js/google-sign-in.js" asp-append-version="true" defer></script>
+        }
+        else
+        {
+            <script src="~/js/google-sign-in.js" asp-append-version="true" defer></script>
+        }
+    </environment>
     <script src="https://accounts.google.com/gsi/client" defer></script>
 }

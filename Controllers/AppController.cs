@@ -10,13 +10,13 @@ public abstract class AppController(Marketplace marketplace) : Controller
     protected int Viewer => User.AccountId();
     protected bool IsAdmin => User.IsInRole("admin");
 
-    protected bool Save(Action action)
+    protected async Task<bool> Save(Func<Task> action)
     {
         if (!ModelState.IsValid)
             return false;
         try
         {
-            action();
+            await action();
             return true;
         }
         catch (RuleException error)
@@ -26,9 +26,9 @@ public abstract class AppController(Marketplace marketplace) : Controller
         }
     }
 
-    protected IActionResult BackWithResult(Action action, string message, string destination, object? values = null)
+    protected async Task<IActionResult> BackWithResult(Func<Task> action, string message, string destination, object? values = null)
     {
-        if (Save(action))
+        if (await Save(action))
             TempData["Success"] = message;
         else
             TempData["Error"] = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors)

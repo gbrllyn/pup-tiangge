@@ -1,3 +1,4 @@
+@inject IWebHostEnvironment WebHost
 @model IReadOnlyList<PatchCardModel>
 @{
     ViewData["Title"] = "Welcome";
@@ -5,7 +6,19 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/welcome.css" asp-append-version="true">
+    <environment include="Development">
+        <link rel="stylesheet" href="~/css/welcome.css" asp-append-version="true">
+    </environment>
+    <environment exclude="Development">
+        @if (WebHost.WebRootFileProvider.GetFileInfo("dist/css/welcome.css").Exists)
+        {
+            <link rel="stylesheet" href="~/dist/css/welcome.css" asp-append-version="true">
+        }
+        else
+        {
+            <link rel="stylesheet" href="~/css/welcome.css" asp-append-version="true">
+        }
+    </environment>
 }
 
 <div class="welcome-circles" aria-hidden="true">

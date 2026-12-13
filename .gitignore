@@ -17,3 +17,5 @@ node_modules/
 !/scripts/start.mjs
 !/scripts/migrate-neon.mjs
 !/scripts/export-neon-schema.mjs
+
+wwwroot/dist/

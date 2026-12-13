@@ -17,7 +17,7 @@ public sealed partial class AccountController
     public static string GoogleNonce(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     [HttpPost]
-    public async Task<IActionResult> GoogleSignIn(string? credential, string? returnUrl)
+    public async Task<IActionResult> GoogleSignIn(string? credential, string? returnUrl, CancellationToken cancellationToken)
     {
         var clientId = configuration["Authentication:Google:ClientId"];
         if (string.IsNullOrWhiteSpace(clientId))
@@ -31,14 +31,15 @@ public sealed partial class AccountController
         try
         {
             identity = await GoogleJsonWebSignature.ValidateAsync(credential,
-                new GoogleJsonWebSignature.ValidationSettings { Audience = [clientId] });
+                new GoogleJsonWebSignature.ValidationSettings { Audience = [clientId] }).WaitAsync(cancellationToken);
         }
-        catch (Exception error) when (error is InvalidJwtException or HttpRequestException or TaskCanceledException)
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested &&
+            error is InvalidJwtException or HttpRequestException or TaskCanceledException)
         {
             return GoogleFailure("Google sign-in could not be verified. Try again.", returnUrl);
         }
 
-        var form = await Request.ReadFormAsync();
+        var form = await Request.ReadFormAsync(cancellationToken);
         if (identity.Nonce != GoogleNonce(form["__RequestVerificationToken"].ToString()) ||
             string.IsNullOrWhiteSpace(identity.Subject) || !identity.EmailVerified ||
             string.IsNullOrWhiteSpace(identity.Email) || identity.Email.Length > 100 ||
@@ -47,10 +48,10 @@ public sealed partial class AccountController
             return GoogleFailure("Use a verified Gmail or Google Workspace account to continue.", returnUrl);
 
         if (Viewer > 0)
-            return BackWithResult(() => Market.ConnectGoogle(Viewer, identity.Subject, identity.Email),
+            return await BackWithResult(() => Market.ConnectGoogle(Viewer, identity.Subject, identity.Email),
                 "Google account connected.", nameof(Index));
 
-        var account = Market.GoogleAccount(identity.Subject);
+        var account = await Market.GoogleAccount(identity.Subject);
         if (account is not null)
         {
             if (account["status"] != "active" || account["role"] == "admin")
@@ -58,7 +59,7 @@ public sealed partial class AccountController
             Response.Cookies.Delete(PauseGoogleCookie);
             return await SignIn(account, returnUrl);
         }
-        if (Market.AccountEmailExists(identity.Email))
+        if (await Market.AccountEmailExists(identity.Email))
             return GoogleFailure("Log in with your Tiangge password, then connect Google from your profile.", returnUrl);
 
         var claims = new Claim[]
@@ -108,7 +109,7 @@ public sealed partial class AccountController
 
         try
         {
-            var account = Market.RegisterGoogle(identity.FindFirstValue(ClaimTypes.NameIdentifier)!, email,
+            var account = await Market.RegisterGoogle(identity.FindFirstValue(ClaimTypes.NameIdentifier)!, email,
                 form.FirstName.Trim(), form.LastName.Trim());
             await HttpContext.SignOutAsync(GoogleRegistrationScheme);
             Response.Cookies.Delete(PauseGoogleCookie);

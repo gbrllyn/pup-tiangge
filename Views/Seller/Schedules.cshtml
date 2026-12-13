@@ -32,4 +32,5 @@
         @if (list.Count == 0) { <p class="empty">No @group schedules.</p> }
     </section>
 }
+<partial name="_ListPager" model='(SectionPager)ViewData["Pager"]!' />
 </div>

@@ -2,12 +2,12 @@
 @{
     ViewData["Title"] = "Rate your purchase";
     var seller = (Row)ViewData["Seller"]!;
-    var purchase = ViewData["Purchase"] as Row;
+    var purchase = ViewData["PurchaseDate"] as string;
 }
 <div class="form-shell">
 <a ui-button="ghost" class="back" asp-action="Seller" asp-route-id="@seller.Id"><partial name="_Icon" model='"arrow"' /> @seller["business_name"]</a>
 <h1>Rate your purchase</h1>
-@if (purchase is not null) { <partial name="_Toast" model='new ToastMessage("success", "Purchase confirmed", $"The seller confirmed your purchase on {Display.Stamp(purchase["confirmed_at"])}. You can leave one review for it.")' /> }
+@if (purchase is not null) { <partial name="_Toast" model='new ToastMessage("success", "Purchase confirmed", $"The seller confirmed your purchase on {Display.Stamp(purchase)}. You can leave one review for it.")' /> }
 <form method="post" class="card padded form-stack">
     <partial name="_ValidationToast" />
     <fieldset class="stars"><legend>Your rating</legend>

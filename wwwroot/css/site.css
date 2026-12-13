@@ -460,3 +460,15 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
     .form-actions > .button { padding-inline: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+.browse-skeleton {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem;
+}
+.browse-skeleton[hidden], [data-browse-retry][hidden] { display: none; }
+.browse-skeleton span {
+    min-height: 7rem;
+    border-radius: 1rem;
+    background: #f3eef0;
+}

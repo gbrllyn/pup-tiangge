@@ -1,0 +1,80 @@
+@model SearchPage
+@{
+    var f = Model.Filter;
+    var home = f.Home;
+    var schedule = f.Tab == "schedules";
+    string BrowseUrl(string tab, int page = 1) => Url.Action("Index", "Home", new {
+        tab, page = page == 1 ? (int?)null : page, f.Q, f.Category, f.Area,
+        f.PageSize, date = f.Date?.ToString("yyyy-MM-dd"), time = f.Time?.ToString("HH:mm"),
+        min = f.Min, max = f.Max, f.Availability
+    })!;
+    var today = Marketplace.CampusToday().ToString("yyyy-MM-dd");
+    var current = Model.Schedules.Where(x => x["sell_date"] == today && x["area"] == "Lagoon" &&
+        x["status"] is "available" or "temporarily_unavailable" or "scheduled").ToList();
+}
+@if (home)
+{
+    <section>
+        <header class="section-head"><h2>Categories</h2><a asp-action="Categories">See all</a></header>
+        <partial name="_CategoryTiles" model="Model.Categories.Take(5)" />
+    </section>
+    <section>
+        <header class="section-head"><h2>Selling today at the Lagoon</h2><a asp-action="Index" asp-route-tab="schedules" asp-route-date="@today">View schedules</a></header>
+        <div class="listing-grid">
+            @foreach (var item in current)
+            {
+                <a class="card seller-row" asp-action="Seller" asp-route-id="@item["seller_id"]" asp-fragment="schedule">
+                    <span class="icon-tile"><partial name="_Icon" model='"calendar"' /></span>
+                    <div class="row-body"><strong>@item["business_name"]</strong>
+                        <small>@Display.Time(item["start_time"]) â€“ @Display.Time(item["end_time"]) @if (item["stall_label"].Length > 0) { <text> Â· @item["stall_label"]</text> }</small>
+                    </div>
+                    <partial name="_Status" model='item["status"]' />
+                </a>
+            }
+        </div>
+        @if (current.Count == 0) { <p class="empty">No Lagoon schedules have been posted for today.</p> }
+    </section>
+    <section>
+        <header class="section-head"><h2>Verified sellers</h2><a href="@BrowseUrl("sellers")">See all</a></header>
+        <div class="listing-grid">
+            @foreach (var seller in Model.Sellers) { <partial name="_SellerCard" model="seller" /> }
+        </div>
+        @if (Model.Sellers.Count == 0) { <p class="empty">No verified sellers are listed yet.</p> }
+    </section>
+    <section>
+        <header class="section-head"><h2>Latest products</h2><a href="@BrowseUrl("products")">See all</a></header>
+        <div class="products-grid">
+            @foreach (var item in Model.Products) { <partial name="_ProductCard" model="item" /> }
+        </div>
+        @if (Model.Products.Count == 0) { <p class="empty">No products have been published yet.</p> }
+    </section>
+}
+else if (schedule)
+{
+    <section class="listing-grid">
+        @foreach (var item in Model.Schedules) { <partial name="_ScheduleCard" model="item" /> }
+    </section>
+    @if (Model.Schedules.Count == 0) { <p class="empty">No schedules match these filters.</p> }
+}
+else if (f.Tab == "sellers")
+{
+    <section class="listing-grid">
+        @foreach (var item in Model.Sellers) { <partial name="_SellerCard" model="item" /> }
+    </section>
+    @if (Model.Sellers.Count == 0) { <p class="empty">No sellers match these filters.</p> }
+}
+else
+{
+    <section class="products-grid">
+        @foreach (var item in Model.Products) { <partial name="_ProductCard" model="item" /> }
+    </section>
+    @if (Model.Products.Count == 0) { <p class="empty">No products match these filters. Try searching for sellers or changing the filters.</p> }
+}
+@if (!home && (f.Page > 1 || Model.HasMore))
+{
+    <nav class="actions pagination" aria-label="Result pages">
+        @if (f.Page > 1) { <a ui-button="outline" href="@BrowseUrl(f.Tab ?? "products", f.Page - 1)">Previous</a> }
+        <span>Page @f.Page</span>
+        @if (Model.HasMore && f.Page < 100000) { <a ui-button="outline" href="@BrowseUrl(f.Tab ?? "products", f.Page + 1)">Next</a> }
+    </nav>
+}

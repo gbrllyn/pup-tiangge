@@ -12,29 +12,87 @@ public sealed partial class Marketplace
         ) p ON true
         """;
 
-    public SellerDashboard Dashboard(int user) => As(user, db =>
+    public Task<Row?> CurrentApplication(int user) => As(user, db => db.One(Applications + """
+         WHERE a.user_id=$1 AND a.status IN ('draft','pending','needs_correction')
+         ORDER BY a.submitted_at DESC,a.id DESC LIMIT 1
+        """, user));
+
+    public Task<SellerDashboard> Dashboard(int user, ListPage? history = null, string? inventory = null,
+        ListPage? paging = null, bool storeOnly = false) => As(user, async db =>
     {
-        var store = db.One("SELECT * FROM seller_profiles WHERE user_id=$1", user);
-        var applications = db.Query(Applications + " WHERE a.user_id=$1 ORDER BY a.submitted_at DESC,a.id DESC", user);
+        var store = await db.One("""
+            SELECT s.id,s.business_name,
+                   EXISTS(SELECT 1 FROM active_sellers a WHERE a.id=s.id) AS verified,
+                   EXISTS(SELECT 1 FROM qr_codes q WHERE q.seller_id=s.id) AS has_qr
+            FROM seller_profiles s WHERE s.user_id=$1
+            """, user);
+        var applications = history is null ? [] : await db.Query(Applications + """
+             WHERE a.user_id=$1 ORDER BY a.submitted_at DESC,a.id DESC LIMIT $2 OFFSET $3
+            """, user, history.Limit, history.Offset);
         if (store is null)
             return new SellerDashboard(null, applications, [], [], false, false);
-        return new SellerDashboard(store, applications,
-            db.Query("""
-                SELECT p.*,c.name AS category,c.icon FROM products p JOIN categories c ON c.id=p.category_id
-                WHERE p.seller_id=$1 ORDER BY p.created_at DESC,p.id DESC
-                """, store.Id),
-            db.Query("""
-                SELECT s.*,a.name AS area FROM schedules s JOIN selling_areas a ON a.id=s.area_id
-                WHERE s.seller_id=$1 ORDER BY s.sell_date DESC,s.start_time DESC,s.id DESC
-                """, store.Id),
-            Exists(db, "SELECT id FROM active_sellers WHERE id=$1", store.Id),
-            Exists(db, "SELECT id FROM qr_codes WHERE seller_id=$1", store.Id));
+
+        var verified = store.True("verified");
+        var hasQr = store.True("has_qr");
+        if (storeOnly)
+            return new SellerDashboard(store, applications, [], [], verified, hasQr);
+
+        if (inventory == "products" && paging is not null)
+        {
+            var products = await db.Query("""
+                SELECT p.id,p.name,p.price,p.availability,p.is_hidden,c.name AS category
+                FROM products p JOIN categories c ON c.id=p.category_id
+                WHERE p.seller_id=$1 ORDER BY p.created_at DESC,p.id DESC LIMIT $2 OFFSET $3
+                """, store.Id, paging.Limit, paging.Offset);
+            return new SellerDashboard(store, applications, products, [], verified, hasQr);
+        }
+
+        const string scheduleQuery = """
+            SELECT s.id,s.sell_date,s.start_time,s.end_time,s.status,s.stall_label,s.updated_at,a.name AS area
+            FROM schedules s JOIN selling_areas a ON a.id=s.area_id
+            """;
+        if (inventory == "schedules" && paging is not null)
+        {
+            var schedules = await db.Query(scheduleQuery + """
+                 WHERE s.seller_id=$1 ORDER BY s.sell_date DESC,s.start_time DESC,s.id DESC LIMIT $2 OFFSET $3
+                """, store.Id, paging.Limit, paging.Offset);
+            return new SellerDashboard(store, applications, [], schedules, verified, hasQr);
+        }
+
+        var counts = (await db.One("""
+            SELECT (SELECT count(*) FROM products WHERE seller_id=$1) AS products,
+                   (SELECT count(*) FROM schedules WHERE seller_id=$1 AND sell_date>=CURRENT_DATE AND status<>'cancelled') AS schedules
+            """, store.Id))!;
+        var today = await db.Query(scheduleQuery + """
+             WHERE s.seller_id=$1 AND s.sell_date=CURRENT_DATE
+               AND s.status IN ('available','scheduled','temporarily_unavailable')
+             ORDER BY s.start_time DESC,s.id DESC LIMIT 1
+            """, store.Id);
+        return new SellerDashboard(store, applications, [], today, verified, hasQr, counts.Int("products"), counts.Int("schedules"));
     });
 
-    public StoreForm Store(int user) => As(user, db =>
+    public Task<List<Row>> ScheduleProductOptions(int user) => As(user, async db =>
     {
-        var row = db.One("SELECT * FROM seller_profiles WHERE user_id=$1", user);
-        var socials = row is null ? [] : db.Query(
+        var products = new List<Row>();
+        var last = 0;
+        while (true)
+        {
+            const int batchSize = 500;
+            var batch = await db.Query("""
+                SELECT p.id,p.name FROM products p JOIN seller_profiles s ON s.id=p.seller_id
+                WHERE s.user_id=$1 AND p.id>$2 AND NOT p.is_hidden ORDER BY p.id LIMIT $3
+                """, user, last, batchSize);
+            products.AddRange(batch);
+            if (batch.Count < batchSize)
+                return products;
+            last = batch[^1].Id;
+        }
+    });
+
+    public Task<StoreForm> Store(int user) => As(user, async db =>
+    {
+        var row = await db.One("SELECT * FROM seller_profiles WHERE user_id=$1", user);
+        var socials = row is null ? [] : await db.Query(
             "SELECT platform,url FROM social_links WHERE seller_id=$1 ORDER BY id", row.Id);
         return new StoreForm
         {
@@ -48,14 +106,14 @@ public sealed partial class Marketplace
         };
     });
 
-    public void Apply(int user, ApplicationForm form, Upload? permit, Upload? avatar, Upload? cover)
-        => As(user, db =>
+    public Task Apply(int user, ApplicationForm form, Upload? permit, Upload? avatar, Upload? cover)
+        => As(user, async db =>
     {
-        var account = Required(db.One("SELECT id,role FROM users WHERE id=$1 AND status='active' FOR UPDATE", user),
+        var account = Required(await db.One("SELECT id,role FROM users WHERE id=$1 AND status='active' FOR UPDATE", user),
             "An active account is required.");
         Need(account["role"] != "admin", "Administrators cannot apply as sellers.");
         var renewal = account["role"] == "seller";
-        var existing = db.One(Applications + """
+        var existing = await db.One(Applications + """
              WHERE a.user_id=$1 AND a.status IN ('draft','pending','needs_correction') LIMIT 1
             """, user);
         Need(existing?["status"] != "pending", "Your application is already under review.");
@@ -71,47 +129,47 @@ public sealed partial class Marketplace
         if (permit is not null || form.ValidFrom.HasValue || form.ValidUntil.HasValue)
             Need(from.HasValue && until.HasValue && until > from, "Enter both permit dates in chronological order.");
         if (!renewal)
-            SaveStore(db, user, form, avatar, cover);
+            await SaveStore(db, user, form, avatar, cover);
         var status = form.Draft ? "draft" : "pending";
-        var application = existing?.Id ?? db.One("""
+        var application = existing?.Id ?? (await db.One("""
             INSERT INTO seller_applications(user_id,type,status) VALUES($1,$2::application_type,$3::verification_status)
             RETURNING id
-            """, user, renewal ? "renewal" : "new", status)!.Id;
+            """, user, renewal ? "renewal" : "new", status))!.Id;
         if (existing is not null)
-            db.Execute("""
+            await db.Execute("""
                 UPDATE seller_applications SET status=$2::verification_status,submitted_at=now(),
                     admin_note=CASE WHEN $2='pending' THEN NULL ELSE admin_note END,
                     reviewed_by=NULL,reviewed_at=NULL WHERE id=$1
                 """, application, status);
         if (permit is not null)
         {
-            var upload = SaveUpload(db, user, "permit", permit);
-            db.Execute("DELETE FROM permits WHERE application_id=$1", application);
-            db.Execute("""
+            var upload = await SaveUpload(db, user, "permit", permit);
+            await db.Execute("DELETE FROM permits WHERE application_id=$1", application);
+            await db.Execute("""
                 INSERT INTO permits(application_id,permit_number,file_url,valid_from,valid_until) VALUES($1,$2,$3,$4,$5)
                 """, application, Clean(form.PermitNumber), upload, from, until);
-            RemoveUpload(db, existing?["file_url"]);
+            await RemoveUpload(db, existing?["file_url"]);
         }
         else if (!string.IsNullOrEmpty(existing?["permit_id"]) && from.HasValue && until.HasValue)
-            db.Execute("""
+            await db.Execute("""
                 UPDATE permits SET permit_number=$2,valid_from=$3,valid_until=$4 WHERE id=$1
                 """, existing.Int("permit_id"), Clean(form.PermitNumber), from, until);
         return true;
     });
 
-    public void UpdateStore(int user, StoreForm form, Upload? avatar, Upload? cover) => As(user, db =>
+    public Task UpdateStore(int user, StoreForm form, Upload? avatar, Upload? cover) => As(user, async db =>
     {
-        Need(Exists(db, "SELECT id FROM users WHERE id=$1 AND role='seller' AND status='active' FOR UPDATE", user),
+        Need(await Exists(db, "SELECT id FROM users WHERE id=$1 AND role='seller' AND status='active' FOR UPDATE", user),
             "A seller account is required.");
-        SaveStore(db, user, form, avatar, cover);
+        await SaveStore(db, user, form, avatar, cover);
         return true;
     });
 
-    private static void SaveStore(Session db, int user, StoreForm form, Upload? avatar, Upload? cover)
+    private static async Task SaveStore(Session db, int user, StoreForm form, Upload? avatar, Upload? cover)
     {
-        Need(Exists(db, "SELECT id FROM categories WHERE id=$1", form.CategoryId), "Choose an existing category.");
-        var previous = db.One("SELECT id,avatar_url,cover_url FROM seller_profiles WHERE user_id=$1", user);
-        var store = db.One("""
+        Need(await Exists(db, "SELECT id FROM categories WHERE id=$1", form.CategoryId), "Choose an existing category.");
+        var previous = await db.One("SELECT id,avatar_url,cover_url FROM seller_profiles WHERE user_id=$1", user);
+        var store = (await db.One("""
             INSERT INTO seller_profiles(user_id,primary_category_id,business_name,description,contact_info,avatar_url,cover_url)
             VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(user_id) DO UPDATE
             SET primary_category_id=excluded.primary_category_id,business_name=excluded.business_name,
@@ -120,12 +178,12 @@ public sealed partial class Marketplace
               cover_url=coalesce(excluded.cover_url,seller_profiles.cover_url)
             RETURNING id
             """, user, form.CategoryId, form.BusinessName.Trim(), Clean(form.Description), Clean(form.Contact),
-            SaveUpload(db, user, "image", avatar), SaveUpload(db, user, "image", cover))!.Id;
+            await SaveUpload(db, user, "image", avatar), await SaveUpload(db, user, "image", cover)))!.Id;
         if (avatar is not null)
-            RemoveUpload(db, previous?["avatar_url"]);
+            await RemoveUpload(db, previous?["avatar_url"]);
         if (cover is not null)
-            RemoveUpload(db, previous?["cover_url"]);
-        db.Execute("DELETE FROM social_links WHERE seller_id=$1 AND platform IN ('facebook','instagram','tiktok')", store);
+            await RemoveUpload(db, previous?["cover_url"]);
+        await db.Execute("DELETE FROM social_links WHERE seller_id=$1 AND platform IN ('facebook','instagram','tiktok')", store);
         foreach (var (platform, url) in new[] { ("facebook", form.Facebook), ("instagram", form.Instagram), ("tiktok", form.TikTok) })
         {
             if (Clean(url) is not { } link)
@@ -134,155 +192,162 @@ public sealed partial class Marketplace
                 (uri.Host == platform + ".com" || uri.Host.EndsWith("." + platform + ".com", StringComparison.Ordinal)) &&
                 uri.UserInfo.Length == 0,
                 $"Enter a valid HTTPS {Display.Label(platform)} profile link.");
-            db.Execute("INSERT INTO social_links(seller_id,platform,url) VALUES($1,$2,$3)", store, platform, link);
+            await db.Execute("INSERT INTO social_links(seller_id,platform,url) VALUES($1,$2,$3)", store, platform, link);
         }
     }
 
-    private static int VerifiedStore(Session db, int user)
+    private static async Task<int> VerifiedStore(Session db, int user)
     {
-        Need(Exists(db, "SELECT id FROM users WHERE id=$1 AND role='seller' AND status='active' FOR UPDATE", user),
+        Need(await Exists(db, "SELECT id FROM users WHERE id=$1 AND role='seller' AND status='active' FOR UPDATE", user),
             "A seller account is required.");
-        return Required(db.One("SELECT id,business_name FROM active_sellers WHERE user_id=$1", user),
+        return Required(await db.One("SELECT id,business_name FROM active_sellers WHERE user_id=$1", user),
             "An approved and currently valid permit is required.").Id;
     }
 
-    public Row? OwnProduct(int user, int id) => As(user, db => db.One("""
+    public Task<Row?> OwnProduct(int user, int id) => As(user, async db => await db.One("""
         SELECT p.* FROM products p JOIN seller_profiles s ON s.id=p.seller_id WHERE s.user_id=$1 AND p.id=$2
         """, user, id));
 
-    public List<Row> OwnGallery(int user, int product) => As(user, db => db.Query("""
+    public Task<List<Row>> OwnGallery(int user, int product) => As(user, async db => await db.Query("""
         SELECT i.id,i.upload_id FROM product_images i
         JOIN products p ON p.id=i.product_id JOIN seller_profiles s ON s.id=p.seller_id
         WHERE p.id=$1 AND s.user_id=$2 ORDER BY i.id
         """, product, user));
 
-    public void SaveProduct(int user, int id, ProductForm form, Upload? image, IReadOnlyList<Upload> gallery) => As(user, db =>
+    public Task SaveProduct(int user, int id, ProductForm form, Upload? image, IReadOnlyList<Upload> gallery) => As(user, async db =>
     {
-        var seller = VerifiedStore(db, user);
+        var seller = await VerifiedStore(db, user);
         Need(Availability.Contains(form.Availability), "Choose a valid availability.");
         Need(form.Price == decimal.Round(form.Price, 2), "Enter a price with up to two decimal places.");
-        Need(Exists(db, "SELECT id FROM categories WHERE id=$1", form.CategoryId), "Choose an existing category.");
+        Need(await Exists(db, "SELECT id FROM categories WHERE id=$1", form.CategoryId), "Choose an existing category.");
         var update = id > 0;
-        var previous = update ? Required(db.One("SELECT image_url FROM products WHERE id=$1 AND seller_id=$2 FOR UPDATE", id, seller),
+        var previous = update ? Required(await db.One("SELECT image_url FROM products WHERE id=$1 AND seller_id=$2 FOR UPDATE", id, seller),
             "This product is unavailable.")["image_url"] : null;
-        var imageId = SaveUpload(db, user, "image", image) ?? (form.RemoveImage ? null : previous);
+        var imageId = await SaveUpload(db, user, "image", image) ?? (form.RemoveImage ? null : previous);
         object?[] values = [seller, form.CategoryId, form.Name.Trim(), form.Description.Trim(), form.Price, form.Availability, imageId];
         if (update)
-            db.Execute("""
+            await db.Execute("""
                 UPDATE products SET category_id=$2,name=$3,description=$4,price=$5,
                     availability=$6::availability_status,image_url=$7 WHERE seller_id=$1 AND id=$8
                 """, [..values, id]);
         else
         {
-            id = db.One("""
+            id = (await db.One("""
                 INSERT INTO products(seller_id,category_id,name,description,price,availability,image_url)
                 VALUES($1,$2,$3,$4,$5,$6::availability_status,$7) RETURNING id
-                """, values)!.Id;
-            NotifyFollowers(db, seller, "new_listing", "New product from a seller you follow: " + form.Name.Trim(), false);
+                """, values))!.Id;
+            await NotifyFollowers(db, seller, "new_listing", "New product from a seller you follow: " + form.Name.Trim(), false);
         }
         if (previous != imageId)
-            RemoveUpload(db, previous);
-        var current = db.Query("SELECT id,upload_id FROM product_images WHERE product_id=$1 ORDER BY id", id);
+            await RemoveUpload(db, previous);
+        var current = await db.Query("SELECT id,upload_id FROM product_images WHERE product_id=$1 ORDER BY id", id);
         var remove = current.Where(x => form.RemoveGalleryIds.Contains(x.Id)).ToList();
         Need(current.Count - remove.Count + gallery.Count <= 2, "A product can have up to two additional photos.");
-        foreach (var photo in remove)
-            RemoveUpload(db, photo["upload_id"]);
+        if (remove.Count > 0)
+            await db.Execute("DELETE FROM uploads WHERE id=ANY($1)", remove.Select(photo => Guid.Parse(photo["upload_id"])).ToArray());
         foreach (var photo in gallery)
-            db.Execute("INSERT INTO product_images(product_id,upload_id) VALUES($1,$2::uuid)", id, SaveUpload(db, user, "image", photo));
+            await db.Execute("INSERT INTO product_images(product_id,upload_id) VALUES($1,$2::uuid)", id, await SaveUpload(db, user, "image", photo));
         return true;
     });
 
-    public void RemoveProduct(int user, int id) => As(user, db =>
+    public Task RemoveProduct(int user, int id) => As(user, async db =>
     {
-        var product = Required(db.One("""
+        var product = Required(await db.One("""
             SELECT p.image_url FROM products p JOIN seller_profiles s ON p.seller_id=s.id
             WHERE s.user_id=$1 AND p.id=$2 FOR UPDATE OF p
             """, user, id), "This product is unavailable.");
-        var gallery = db.Query("SELECT upload_id FROM product_images WHERE product_id=$1", id);
-        db.Execute("DELETE FROM products WHERE id=$1", id);
-        RemoveUpload(db, product["image_url"]);
-        foreach (var photo in gallery)
-            RemoveUpload(db, photo["upload_id"]);
+        var gallery = await db.Query("SELECT upload_id FROM product_images WHERE product_id=$1", id);
+        await db.Execute("DELETE FROM products WHERE id=$1", id);
+        var removed = gallery.Select(photo => Guid.Parse(photo["upload_id"])).ToList();
+        if (Guid.TryParse(product["image_url"], out var image))
+            removed.Add(image);
+        if (removed.Count > 0)
+            await db.Execute("DELETE FROM uploads WHERE id=ANY($1)", removed.ToArray());
         return true;
     });
 
-    public (Row? Item, int[] Products) OwnSchedule(int user, int id) => As(user, db =>
+    public Task<(Row? Item, int[] Products)> OwnSchedule(int user, int id) => As(user, async db =>
     {
-        var item = db.One("""
-            SELECT sc.* FROM schedules sc JOIN seller_profiles s ON s.id=sc.seller_id WHERE s.user_id=$1 AND sc.id=$2
+        var item = await db.One("""
+            SELECT sc.*,a.name AS area FROM schedules sc JOIN seller_profiles s ON s.id=sc.seller_id
+            JOIN selling_areas a ON a.id=sc.area_id WHERE s.user_id=$1 AND sc.id=$2
             """, user, id);
-        return (item, item is null ? [] : db.Query(
-            "SELECT product_id AS id FROM schedule_products WHERE schedule_id=$1", id).Select(x => x.Id).ToArray());
+        return (item, item is null ? [] : (await db.Query(
+            "SELECT product_id AS id FROM schedule_products WHERE schedule_id=$1", id)).Select(x => x.Id).ToArray());
     });
 
-    public void SaveSchedule(int user, int id, ScheduleForm form, Upload? image) => As(user, db =>
+    public Task SaveSchedule(int user, int id, ScheduleForm form, Upload? image) => As(user, async db =>
     {
-        var seller = VerifiedStore(db, user);
+        var seller = await VerifiedStore(db, user);
         var update = id > 0;
-        var previous = update ? Required(db.One("SELECT * FROM schedules WHERE id=$1 AND seller_id=$2 FOR UPDATE", id, seller),
+        var previous = update ? Required(await db.One("SELECT * FROM schedules WHERE id=$1 AND seller_id=$2 FOR UPDATE", id, seller),
             "This schedule is unavailable.") : null;
         Need(form.SellDate.HasValue && (form.SellDate >= CampusToday() ||
             (update && ParseDate(previous?["sell_date"]) == form.SellDate)),
             "Choose today or a future selling date.");
         Need(form.StartTime.HasValue && form.EndTime.HasValue && form.EndTime > form.StartTime, "End time must be after start time.");
         Need(ScheduleStatus.Contains(form.Status), "Choose a valid status.");
-        Need(Exists(db, "SELECT id FROM selling_areas WHERE id=$1 AND (is_active OR id=$2)", form.AreaId,
+        Need(await Exists(db, "SELECT id FROM selling_areas WHERE id=$1 AND (is_active OR id=$2)", form.AreaId,
             previous?.Int("area_id")), "Choose an active selling area.");
         var selected = form.ProductIds.Distinct().ToArray();
         Need(selected.Length <= 100, "Choose up to 100 products for a schedule.");
-        foreach (var product in selected)
-            Need(Exists(db, "SELECT id FROM products WHERE id=$1 AND seller_id=$2 AND NOT is_hidden FOR KEY SHARE", product, seller),
-                "Only your visible products can be added.");
+        if (selected.Length > 0)
+        {
+            var eligible = await db.Query("""
+                SELECT id FROM products WHERE id=ANY($1) AND seller_id=$2 AND NOT is_hidden ORDER BY id FOR KEY SHARE
+                """, selected, seller);
+            Need(eligible.Count == selected.Length, "Only your visible products can be added.");
+        }
         var previousImage = previous?["promo_image_url"];
-        var imageId = SaveUpload(db, user, "image", image) ?? (form.RemoveImage ? null : previousImage);
+        var imageId = await SaveUpload(db, user, "image", image) ?? (form.RemoveImage ? null : previousImage);
         object?[] data = [seller, form.AreaId, form.SellDate, form.StartTime, form.EndTime, form.Status,
             Clean(form.Stall), Clean(form.Location), Clean(form.Announcement), imageId];
         if (update)
         {
-            db.Execute("""
+            await db.Execute("""
                 UPDATE schedules SET area_id=$2,sell_date=$3,start_time=$4,end_time=$5,status=$6::schedule_status,
                   stall_label=$7,location_note=$8,announcement_text=$9,promo_image_url=$10
                 WHERE seller_id=$1 AND id=$11
                 """, [..data, id]);
-            db.Execute("DELETE FROM schedule_products WHERE schedule_id=$1", id);
-            NotifyFollowers(db, seller, "schedule_changed",
+            await db.Execute("DELETE FROM schedule_products WHERE schedule_id=$1", id);
+            await NotifyFollowers(db, seller, "schedule_changed",
                 form.Status == "cancelled" ? "A seller you follow cancelled a selling schedule." : "A seller you follow updated a selling schedule.", true);
         }
         else
         {
-            id = db.One("""
+            id = (await db.One("""
                 INSERT INTO schedules(seller_id,area_id,sell_date,start_time,end_time,status,stall_label,
                     location_note,announcement_text,promo_image_url)
                 VALUES($1,$2,$3,$4,$5,$6::schedule_status,$7,$8,$9,$10) RETURNING id
-                """, data)!.Id;
+                """, data))!.Id;
             if (Clean(form.Announcement) is { } announcement)
-                NotifyFollowers(db, seller, "announcement", "New booth announcement: " + announcement, false);
+                await NotifyFollowers(db, seller, "announcement", "New booth announcement: " + announcement, false);
         }
-        foreach (var product in selected)
-            db.Execute("INSERT INTO schedule_products(schedule_id,product_id) VALUES($1,$2)", id, product);
+        if (selected.Length > 0)
+            await db.Execute("INSERT INTO schedule_products(schedule_id,product_id) SELECT $1::int,id FROM unnest($2::int[]) AS items(id)", id, selected);
         if (previousImage != imageId)
-            RemoveUpload(db, previousImage);
+            await RemoveUpload(db, previousImage);
         return true;
     });
 
-    public void CancelSchedule(int user, int id) => As(user, db =>
+    public Task CancelSchedule(int user, int id) => As(user, async db =>
     {
-        var row = db.One("""
+        var row = await db.One("""
             UPDATE schedules sc SET status='cancelled' FROM seller_profiles s
             WHERE s.id=sc.seller_id AND s.user_id=$1 AND sc.id=$2 AND sc.status<>'cancelled' RETURNING sc.seller_id
             """, user, id);
         if (row is not null)
-            NotifyFollowers(db, row.Int("seller_id"), "schedule_changed", "A seller you follow cancelled a selling schedule.", true);
+            await NotifyFollowers(db, row.Int("seller_id"), "schedule_changed", "A seller you follow cancelled a selling schedule.", true);
         return true;
     });
 
-    public void ConfirmPurchase(int user, string email) => As(user, db =>
+    public Task ConfirmPurchase(int user, string email) => As(user, async db =>
     {
-        var seller = VerifiedStore(db, user);
-        var buyer = Required(db.One("SELECT id FROM users WHERE lower(email)=$1 AND id<>$2 AND status='active' AND role<>'admin'",
+        var seller = await VerifiedStore(db, user);
+        var buyer = Required(await db.One("SELECT id FROM users WHERE normalized_email=normalize_account_email($1) AND id<>$2 AND status='active' AND role<>'admin'",
             Email(email), user), "Enter the email of an active buyer other than yourself.");
-        db.Execute("INSERT INTO confirmed_transactions(seller_id,buyer_id) VALUES($1,$2)", seller, buyer.Id);
-        Notify(db, buyer.Id, "purchase_confirmed", "A seller confirmed your purchase. Open the seller's profile to leave a review.");
+        await db.Execute("INSERT INTO confirmed_transactions(seller_id,buyer_id) VALUES($1,$2)", seller, buyer.Id);
+        await Notify(db, buyer.Id, "purchase_confirmed", "A seller confirmed your purchase. Open the seller's profile to leave a review.");
         return true;
     });
 

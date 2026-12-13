@@ -3,7 +3,7 @@
     <div class="product-picture">
         @if (Display.Image(Model["display_image"]) is { } image)
         {
-            <img src="@image" alt="" loading="lazy" decoding="async">
+            <img src="@image" alt="" loading="lazy" decoding="async" width="320" height="240">
         }
         else
         {

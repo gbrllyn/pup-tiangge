@@ -11,61 +11,64 @@ public sealed class AdminController(Marketplace market) : AppController(market)
 {
     private static readonly string[] Sections = ["applications", "reports", "users", "products", "schedules", "logs", "categories", "areas", "sellers"];
 
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        ViewData["Applications"] = Market.AdminList(Viewer, "applications", "pending", null).Take(4).ToList();
-        ViewData["Reports"] = Market.AdminList(Viewer, "reports", "open", null).Take(3).ToList();
-        return View(Market.AdminList(Viewer, "dashboard", null, null).Single());
+        ViewData["Applications"] = await Market.AdminList(Viewer, "applications", "pending", null, 4);
+        ViewData["Reports"] = await Market.AdminList(Viewer, "reports", "open", null, 3);
+        return View((await Market.AdminList(Viewer, "dashboard", null, null, 1)).Single());
     }
 
-    public IActionResult List(string section = "applications", string? filter = null, string? q = null)
+    public async Task<IActionResult> List(string section = "applications", string? filter = null, string? q = null, int page = 1, int pageSize = 25)
     {
         if (!Sections.Contains(section))
             return NotFound();
         ViewData["Section"] = section;
         ViewData["Filter"] = filter;
         ViewData["Query"] = q;
-        return View(Market.AdminList(Viewer, section, filter, q));
+        var paging = new ListPage(page, pageSize);
+        var rows = await Market.AdminList(Viewer, section, filter, q, paging.Limit, paging.Offset);
+        ViewData["Pager"] = new SectionPager(paging.WithMore(rows.Count));
+        return View(rows.Take(paging.Size).ToList());
     }
 
     [HttpGet]
-    public IActionResult Application(int id) => Market.AdminApplication(Viewer, id) is { } row ? View(row) : NotFound();
+    public async Task<IActionResult> Application(int id) => await Market.AdminApplication(Viewer, id) is { } row ? View(row) : NotFound();
 
     [HttpPost]
-    public IActionResult Application(int id, string decision, string? note)
+    public async Task<IActionResult> Application(int id, string decision, string? note)
     {
-        if (Save(() => Market.Decide(Viewer, id, decision, note)))
+        if (await Save(() => Market.Decide(Viewer, id, decision, note)))
         {
             TempData["Success"] = "Application decision saved.";
             return RedirectToAction(nameof(List), new { section = "applications" });
         }
         ViewData["Note"] = note;
-        return Market.AdminApplication(Viewer, id) is { } row ? View(row) : NotFound();
+        return await Market.AdminApplication(Viewer, id) is { } row ? View(row) : NotFound();
     }
 
     [HttpGet]
-    public IActionResult Report(int id) => Market.AdminReport(Viewer, id) is { } row ? View(row) : NotFound();
+    public async Task<IActionResult> Report(int id) => await Market.AdminReport(Viewer, id) is { } row ? View(row) : NotFound();
 
     [HttpPost]
-    public IActionResult Report(int id, string decision, string? note)
+    public async Task<IActionResult> Report(int id, string decision, string? note)
     {
-        if (Save(() => Market.ResolveReport(Viewer, id, decision, note)))
+        if (await Save(() => Market.ResolveReport(Viewer, id, decision, note)))
         {
             TempData["Success"] = "Report decision recorded.";
             return RedirectToAction(nameof(List), new { section = "reports" });
         }
         ViewData["Note"] = note;
-        return Market.AdminReport(Viewer, id) is { } row ? View(row) : NotFound();
+        return await Market.AdminReport(Viewer, id) is { } row ? View(row) : NotFound();
     }
 
     [HttpPost]
-    public IActionResult UserStatus(int id, bool suspend) =>
-        BackWithResult(() => Market.ChangeUser(Viewer, id, suspend), "Account status updated.", nameof(List), new { section = "users" });
+    public async Task<IActionResult> UserStatus(int id, bool suspend) =>
+        await BackWithResult(() => Market.ChangeUser(Viewer, id, suspend), "Account status updated.", nameof(List), new { section = "users" });
 
     [HttpGet]
-    public IActionResult EditUser(int id)
+    public async Task<IActionResult> EditUser(int id)
     {
-        var account = Market.AdminAccount(Viewer, id);
+        var account = await Market.AdminAccount(Viewer, id);
         return account is null ? NotFound() : EditUserView(account, new AdminAccountForm
         {
             FirstName = account["first_name"], LastName = account["last_name"], Email = account["email"]
@@ -73,14 +76,14 @@ public sealed class AdminController(Marketplace market) : AppController(market)
     }
 
     [HttpPost]
-    public IActionResult EditUser(int id, AdminAccountForm form)
+    public async Task<IActionResult> EditUser(int id, AdminAccountForm form)
     {
-        if (Save(() => Market.AdminUpdateAccount(Viewer, id, form)))
+        if (await Save(() => Market.AdminUpdateAccount(Viewer, id, form)))
         {
             TempData["Success"] = "Account updated.";
             return RedirectToAction(nameof(List), new { section = "users" });
         }
-        var account = Market.AdminAccount(Viewer, id);
+        var account = await Market.AdminAccount(Viewer, id);
         return account is null ? NotFound() : EditUserView(account, form);
     }
 
@@ -92,23 +95,23 @@ public sealed class AdminController(Marketplace market) : AppController(market)
     }
 
     [HttpPost]
-    public IActionResult DeleteUser(int id) =>
-        BackWithResult(() => Market.AdminDeleteAccount(Viewer, id), "Account deleted.", nameof(List), new { section = "users" });
+    public async Task<IActionResult> DeleteUser(int id) =>
+        await BackWithResult(() => Market.AdminDeleteAccount(Viewer, id), "Account deleted.", nameof(List), new { section = "users" });
 
     [HttpPost]
-    public IActionResult Moderate(string section, int id, bool hide)
+    public async Task<IActionResult> Moderate(string section, int id, bool hide)
     {
         if (section is not ("products" or "schedules"))
             return NotFound();
-        return BackWithResult(() => Market.ModerateListing(Viewer, section, id, hide), "Listing updated.", nameof(List), new { section });
+        return await BackWithResult(() => Market.ModerateListing(Viewer, section, id, hide), "Listing updated.", nameof(List), new { section });
     }
 
     [HttpGet]
-    public IActionResult Catalog(string section, int id = 0)
+    public async Task<IActionResult> Catalog(string section, int id = 0)
     {
         if (section is not ("categories" or "areas"))
             return NotFound();
-        var row = id > 0 ? Market.AdminList(Viewer, section, null, null).FirstOrDefault(r => r.Id == id) : null;
+        var row = id > 0 ? await Market.AdminReference(Viewer, section, id) : null;
         if (id > 0 && row is null)
             return NotFound();
         ViewData["Section"] = section;
@@ -119,11 +122,11 @@ public sealed class AdminController(Marketplace market) : AppController(market)
     }
 
     [HttpPost]
-    public IActionResult Catalog(string section, int id, ReferenceForm form)
+    public async Task<IActionResult> Catalog(string section, int id, ReferenceForm form)
     {
         if (section is not ("categories" or "areas"))
             return NotFound();
-        if (Save(() => Market.SaveReference(Viewer, section, id, form)))
+        if (await Save(() => Market.SaveReference(Viewer, section, id, form)))
         {
             TempData["Success"] = "Catalog saved.";
             return RedirectToAction(nameof(List), new { section });
@@ -133,9 +136,9 @@ public sealed class AdminController(Marketplace market) : AppController(market)
     }
 
     [HttpPost]
-    public IActionResult Qr(int id, IFormFile? image, bool remove) => BackWithResult(() =>
+    public async Task<IActionResult> Qr(int id, IFormFile? image, bool remove) => await BackWithResult(async () =>
     {
-        var upload = remove ? null : Marketplace.ValidateUpload(image) ?? throw new RuleException("Choose a QR image to upload.");
-        Market.AdminQr(Viewer, id, upload);
+        var upload = remove ? null : await Marketplace.ValidateUpload(image, HttpContext.RequestAborted) ?? throw new RuleException("Choose a QR image to upload.");
+        await Market.AdminQr(Viewer, id, upload);
     }, "Payment QR updated.", nameof(List), new { section = "sellers" });
 }

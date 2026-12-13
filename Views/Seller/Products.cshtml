@@ -17,4 +17,5 @@
 }
 </div>
 @if (Model.Products.Count == 0) { <p class="empty">You have no products yet.</p> }
+<partial name="_ListPager" model='(SectionPager)ViewData["Pager"]!' />
 </div>

@@ -1,5 +1,6 @@
 using System.Globalization;
-using System.Runtime.InteropServices;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace Tiangge.Data;
 
@@ -12,186 +13,180 @@ public sealed class Row(Dictionary<string, string> values)
     public decimal Money(string name) => decimal.Parse(this[name], CultureInfo.InvariantCulture);
 }
 
-public sealed class Database
+public sealed class Database : IAsyncDisposable
 {
-    private readonly string connectionString;
-    private readonly bool usesDatabaseUrl;
+    private readonly NpgsqlDataSource source;
 
     public Database(IConfiguration config)
     {
-        connectionString = config.GetConnectionString("Tiangge") ?? "";
-        if (string.IsNullOrWhiteSpace(connectionString))
+        var settings = config.GetConnectionString("Tiangge");
+        var usesDatabaseUrl = string.IsNullOrWhiteSpace(settings);
+        if (usesDatabaseUrl)
         {
-            connectionString = config["TIANGGE_DATABASE_URL"] ?? "";
-            if (string.IsNullOrWhiteSpace(connectionString))
-                connectionString = config["DATABASE_URL"] ?? "";
-            usesDatabaseUrl = true;
+            settings = config["TIANGGE_DATABASE_URL"];
+            if (string.IsNullOrWhiteSpace(settings))
+                settings = config["DATABASE_URL"];
         }
-        if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException(
-                "The PostgreSQL connection is missing. Set TIANGGE_DATABASE_URL, DATABASE_URL, or ConnectionStrings__Tiangge.");
-        Pg.Load(config["Postgres:Library"]);
+
+        if (string.IsNullOrWhiteSpace(settings))
+            throw new InvalidOperationException("Set TIANGGE_DATABASE_URL, DATABASE_URL, or ConnectionStrings__Tiangge.");
+
+        var connection = Uri.TryCreate(settings, UriKind.Absolute, out var uri) && uri.Scheme is "postgres" or "postgresql"
+            ? FromUrl(uri) : FromSettings(settings);
+        if (usesDatabaseUrl && connection.Username != "tiangge_app")
+            throw new InvalidOperationException("Configure the application URL with the tiangge_app database role.");
+        source = new NpgsqlDataSourceBuilder(connection.ConnectionString).EnableUnmappedTypes().Build();
     }
 
-    public void CheckReady()
+    private static NpgsqlConnectionStringBuilder FromUrl(Uri url)
     {
-        try
+        var credentials = url.UserInfo.Split(':', 2);
+        var options = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(url.Query);
+        var settings = new NpgsqlConnectionStringBuilder
         {
-            using var session = new Session(connectionString);
-            if (usesDatabaseUrl && session.One("SELECT current_user = 'tiangge_app' AS app_role")?.True("app_role") != true)
-                throw new InvalidOperationException(
-                    "Configure TIANGGE_DATABASE_URL with the tiangge_app role. Use the database owner only to apply migrations.");
-            if (session.One("""
-                SELECT to_regclass('public.public_products') IS NOT NULL
-                   AND to_regclass('public.product_images') IS NOT NULL
-                   AND EXISTS (SELECT FROM information_schema.columns
-                       WHERE table_schema='public' AND table_name='users' AND column_name='session_version') AS ready
-                """)?.True("ready") != true)
-                throw new InvalidOperationException(
-                    "The PostgreSQL schema is incomplete. Apply db/migrations with scripts/Initialize-Database.ps1.");
-        }
-        catch (DllNotFoundException error)
-        {
-            throw new InvalidOperationException(
-                "The PostgreSQL client library could not load. Install libpq and set Postgres__Library to its full path.",
-                error);
-        }
+            Host = url.Host,
+            Port = url.Port < 0 ? 5432 : url.Port,
+            Database = Uri.UnescapeDataString(url.AbsolutePath.TrimStart('/')),
+            Username = Uri.UnescapeDataString(credentials[0]),
+            Password = credentials.Length > 1 ? Uri.UnescapeDataString(credentials[1]) : "",
+            SslMode = SslMode.VerifyFull,
+            Timeout = 8
+        };
+        if (options.TryGetValue("sslmode", out var ssl))
+            settings.SslMode = Enum.Parse<SslMode>(ssl.ToString().Replace("-", ""), ignoreCase: true);
+        if (options.TryGetValue("channel_binding", out var binding))
+            settings["Channel Binding"] = binding.ToString();
+        if (options.TryGetValue("sslrootcert", out var rootCertificate))
+            settings.RootCertificate = rootCertificate.ToString();
+        if (options.TryGetValue("connect_timeout", out var timeout) && int.TryParse(timeout, out var seconds))
+            settings.Timeout = seconds;
+        return settings;
     }
 
-    public T Run<T>(int userId, string role, Func<Session, T> work)
+    private static NpgsqlConnectionStringBuilder FromSettings(string settings)
     {
-        using var session = new Session(connectionString);
-        session.Execute("BEGIN");
-        session.Execute("SET LOCAL TIME ZONE 'Asia/Manila'");
-        session.Execute("SELECT set_config('app.user_id', $1, true) AS request_user, set_config('app.role', $2, true) AS request_role",
-            userId == 0 ? "" : userId.ToString(CultureInfo.InvariantCulture), role);
-        var result = work(session);
-        session.Execute("COMMIT");
+        if (settings.Contains(';'))
+            return new NpgsqlConnectionStringBuilder(settings);
+
+        // Development also accepts the existing libpq key=value configuration.
+        var connection = new NpgsqlConnectionStringBuilder();
+        foreach (System.Text.RegularExpressions.Match option in System.Text.RegularExpressions.Regex.Matches(settings,
+            """(?<key>\w+)\s*=\s*(?:'(?<value>(?:\\.|[^'])*)'|(?<value>(?:\\.|\S)+))"""))
+        {
+            var value = System.Text.RegularExpressions.Regex.Replace(option.Groups["value"].Value, """\\(.)""", "$1");
+            connection[option.Groups["key"].Value.ToLowerInvariant() switch
+            {
+                "dbname" => "Database", "user" => "Username", "sslmode" => "SSL Mode",
+                "connect_timeout" => "Timeout", "channel_binding" => "Channel Binding",
+                "sslrootcert" => "Root Certificate", var key => key
+            }] = option.Groups["key"].Value.Equals("sslmode", StringComparison.OrdinalIgnoreCase) ? value.Replace("-", "") : value;
+        }
+        return connection;
+    }
+
+    public async Task<T> Run<T>(int userId, string role, Func<Session, Task<T>> work, CancellationToken cancellationToken)
+    {
+        await using var connection = await source.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var session = new Session(connection, transaction, cancellationToken);
+        await session.Execute("""
+            SELECT set_config('TimeZone', 'Asia/Manila', true) AS timezone,
+                   set_config('app.user_id', $1, true) AS request_user,
+                   set_config('app.role', $2, true) AS request_role
+            """, userId == 0 ? "" : userId.ToString(CultureInfo.InvariantCulture), role);
+        var result = await work(session);
+        await transaction.CommitAsync(cancellationToken);
+        session.NotifyCommitted();
         return result;
     }
-}
 
-public sealed class DatabaseException(string code, string message) : Exception(message)
-{
-    public string Code => code;
-}
-
-public sealed class Session : IDisposable
-{
-    private IntPtr connection;
-
-    internal Session(string connectionString)
+    public async Task<Row?> ActiveSession(int id, CancellationToken cancellationToken)
     {
-        connection = Pg.PQconnectdb(connectionString);
-        if (connection == IntPtr.Zero || Pg.PQstatus(connection) != 0 || Pg.PQsetClientEncoding(connection, "UTF8") != 0)
-        {
-            Dispose();
-            throw new InvalidOperationException("Could not connect to PostgreSQL. Check the connection settings and server.");
-        }
+        await using var connection = await source.OpenConnectionAsync(cancellationToken);
+        var session = new Session(connection, null, cancellationToken);
+        return await session.One("SELECT id,first_name,role,session_version FROM users WHERE id=$1 AND status='active'", id);
     }
 
-    public List<Row> Query(string sql, params object?[] parameters)
+    public ValueTask DisposeAsync() => source.DisposeAsync();
+}
+
+public sealed class Session(NpgsqlConnection connection, NpgsqlTransaction? transaction, CancellationToken cancellationToken)
+{
+    internal event Action? Committed;
+    internal void NotifyCommitted() => Committed?.Invoke();
+
+    private NpgsqlCommand Command(string sql, object?[] parameters)
     {
-        var pointers = new IntPtr[parameters.Length];
-        IntPtr result = IntPtr.Zero;
-        try
+        var command = new NpgsqlCommand(sql, connection, transaction);
+        foreach (var value in parameters)
         {
-            for (var i = 0; i < parameters.Length; i++)
+            command.Parameters.Add(value switch
             {
-                var value = parameters[i] switch
+                null => new NpgsqlParameter { Value = DBNull.Value, NpgsqlDbType = NpgsqlDbType.Unknown },
+                byte[] bytes => new NpgsqlParameter<byte[]> { TypedValue = bytes },
+                int[] ids => new NpgsqlParameter<int[]> { TypedValue = ids },
+                Guid[] ids => new NpgsqlParameter<Guid[]> { TypedValue = ids },
+                Stream stream => new NpgsqlParameter { Value = stream, NpgsqlDbType = NpgsqlDbType.Bytea },
+                _ => new NpgsqlParameter
                 {
-                    null => null,
+                    Value = value switch
+                    {
+                        DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        TimeOnly time => time.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+                        _ => Convert.ToString(value, CultureInfo.InvariantCulture)!
+                    },
+                    NpgsqlDbType = NpgsqlDbType.Unknown
+                }
+            });
+        }
+        return command;
+    }
+
+    public async Task<bool> StreamContent(string sql, Func<string, long, Stream> openResponse, params object?[] args)
+    {
+        await using var command = Command(sql, args);
+        await using var reader = await command.ExecuteReaderAsync(System.Data.CommandBehavior.SequentialAccess, cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+            return false;
+
+        var type = await reader.GetFieldValueAsync<string>(0, cancellationToken);
+        var length = await reader.GetFieldValueAsync<int>(1, cancellationToken);
+        await using var content = await reader.GetStreamAsync(2, cancellationToken);
+        await content.CopyToAsync(openResponse(type, length), cancellationToken);
+        return true;
+    }
+
+    public async Task<List<Row>> Query(string sql, params object?[] parameters)
+    {
+        await using var command = Command(sql, parameters);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var rows = new List<Row>();
+        var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var values = new Dictionary<string, string>(columns.Length);
+            for (var i = 0; i < columns.Length; i++)
+                values.Add(columns[i], reader.GetValue(i) switch
+                {
+                    DBNull => "",
+                    bool flag => flag ? "t" : "f",
+                    DateTime date => date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
                     DateOnly date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     TimeOnly time => time.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
-                    byte[] bytes => "\\x" + Convert.ToHexString(bytes),
-                    _ => Convert.ToString(parameters[i], CultureInfo.InvariantCulture)
-                };
-                if (value is not null)
-                    pointers[i] = Marshal.StringToCoTaskMemUTF8(value);
-            }
-
-            result = Pg.PQexecParams(connection, sql, pointers.Length, IntPtr.Zero, pointers,
-                IntPtr.Zero, IntPtr.Zero, 0);
-            if (result == IntPtr.Zero)
-                throw new DatabaseException("", "PostgreSQL returned no result.");
-            if (Pg.PQresultStatus(result) is not (1 or 2))
-                throw new DatabaseException(Read(Pg.PQresultErrorField(result, 'C')),
-                    Read(Pg.PQresultErrorField(result, 'M')));
-            var rows = new List<Row>();
-            var columnCount = Pg.PQnfields(result);
-            var names = Enumerable.Range(0, columnCount).Select(i => Read(Pg.PQfname(result, i))).ToArray();
-            var count = Pg.PQntuples(result);
-            for (var row = 0; row < count; row++)
-            {
-                var values = new Dictionary<string, string>(columnCount);
-                for (var column = 0; column < columnCount; column++)
-                    values.Add(names[column], Read(Pg.PQgetvalue(result, row, column)));
-                rows.Add(new Row(values));
-            }
-            return rows;
+                    TimeSpan time => time.ToString("c", CultureInfo.InvariantCulture),
+                    var value => Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""
+                });
+            rows.Add(new Row(values));
         }
-        finally
-        {
-            if (result != IntPtr.Zero)
-                Pg.PQclear(result);
-            foreach (var pointer in pointers)
-                Marshal.FreeCoTaskMem(pointer);
-        }
+        return rows;
     }
 
-    public Row? One(string sql, params object?[] args) => Query(sql, args).FirstOrDefault();
-    public void Execute(string sql, params object?[] args) => Query(sql, args);
-    private static string Read(IntPtr value) => Marshal.PtrToStringUTF8(value) ?? "";
+    public async Task<Row?> One(string sql, params object?[] args) =>
+        (await Query(sql, args)).FirstOrDefault();
 
-    public void Dispose()
+    public async Task Execute(string sql, params object?[] args)
     {
-        if (connection == IntPtr.Zero)
-            return;
-        Pg.PQfinish(connection);
-        connection = IntPtr.Zero;
+        await using var command = Command(sql, args);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
-}
-
-internal static class Pg
-{
-    internal static void Load(string? path) =>
-        NativeLibrary.SetDllImportResolver(typeof(Pg).Assembly, (name, assembly, _) =>
-        {
-            if (name != "tiangge_libpq")
-                return IntPtr.Zero;
-            if (!string.IsNullOrWhiteSpace(path))
-                return NativeLibrary.Load(Path.GetFullPath(path), assembly,
-                    DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.SafeDirectories);
-            var library = OperatingSystem.IsWindows() ? "libpq.dll" :
-                OperatingSystem.IsMacOS() ? "libpq.5.dylib" : "libpq.so.5";
-            return NativeLibrary.Load(library, assembly, null);
-        });
-
-    private const string Library = "tiangge_libpq";
-
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern IntPtr PQconnectdb([MarshalAs(UnmanagedType.LPUTF8Str)] string settings);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int PQstatus(IntPtr connection);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int PQsetClientEncoding(IntPtr connection, [MarshalAs(UnmanagedType.LPUTF8Str)] string encoding);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern void PQfinish(IntPtr connection);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern IntPtr PQexecParams(IntPtr connection, [MarshalAs(UnmanagedType.LPUTF8Str)] string sql,
-        int count, IntPtr types, [In] IntPtr[] values, IntPtr lengths, IntPtr formats, int resultFormat);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int PQresultStatus(IntPtr result);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern IntPtr PQresultErrorField(IntPtr result, int field);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int PQnfields(IntPtr result);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern int PQntuples(IntPtr result);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern IntPtr PQfname(IntPtr result, int column);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern IntPtr PQgetvalue(IntPtr result, int row, int column);
-    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
-    internal static extern void PQclear(IntPtr result);
 }

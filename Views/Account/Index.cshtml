@@ -23,7 +23,7 @@
     }
     <section id="notifications">
         <header class="section-head"><h2>Notifications</h2>
-            @if (notifications.Any(x => !x.True("is_read")))
+            @if (ViewData["HasUnreadNotifications"] is true)
             {
                 <form asp-action="Read" method="post">
                     <button ui-button="soft" class="profile-button" aria-label="Mark all notifications as read"><partial name="_Icon" model='"check"' /> Mark all read</button>
@@ -48,6 +48,7 @@
         }
         </div>
         @if (notifications.Count == 0) { <p class="empty">You have no notifications yet.</p> }
+        <partial name="_ListPager" model='(SectionPager)ViewData["NotificationsPager"]!' />
     </section>
     <section>
         <h2>Notification preferences</h2>
@@ -57,7 +58,7 @@
             <footer class="form-actions"><button ui-button="primary" class="profile-button preference-save" aria-label="Save notification preferences">Save</button></footer>
         </form>
     </section>
-    <section>
+    <section id="following">
         <h2>Followed sellers</h2>
         <div class="stack">
         @foreach (var s in following)
@@ -66,6 +67,7 @@
         }
         </div>
         @if (following.Count == 0) { <p class="empty">You have no visible followed sellers.</p> }
+        <partial name="_ListPager" model='(SectionPager)ViewData["FollowingPager"]!' />
     </section>
     <div class="profile-actions account-actions">
         @if (User.IsInRole("buyer")) { <a ui-button="primary" class="profile-button" asp-controller="Seller" asp-action="Index"><partial name="_Icon" model='"bag"' /> Become a seller</a> }

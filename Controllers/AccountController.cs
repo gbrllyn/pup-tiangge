@@ -6,16 +6,16 @@ using Tiangge.Services;
 
 namespace Tiangge.Controllers;
 
-public sealed partial class AccountController(Marketplace market, IConfiguration configuration) : AppController(market)
+public sealed partial class AccountController(Marketplace market, IConfiguration configuration, ILogger<AccountController> logger) : AppController(market)
 {
     [HttpGet]
     public IActionResult Login(string? returnUrl) => Viewer > 0 ? RedirectToAction(nameof(Index)) :
         View(new LoginForm { ReturnUrl = returnUrl });
 
-    [HttpPost]
-    public async Task<IActionResult> Login(LoginForm form)
+    [HttpPost, RequestSizeLimit(16 * 1024)]
+    public async Task<IActionResult> Login(LoginForm form, CancellationToken cancellationToken)
     {
-        if (ModelState.IsValid && Market.Authenticate(form) is { } account)
+        if (ModelState.IsValid && await Market.Authenticate(form, cancellationToken) is { } account)
         {
             return await SignIn(account, form.ReturnUrl);
         }
@@ -25,44 +25,61 @@ public sealed partial class AccountController(Marketplace market, IConfiguration
     }
 
     [HttpGet]
-    public IActionResult Register(string? returnUrl, bool seller = false)
+    public async Task<IActionResult> Register(string? returnUrl, bool seller, CancellationToken cancellationToken)
     {
         if (Viewer > 0)
             return seller && !IsAdmin ? RedirectToAction("Apply", "Seller") : RedirectToAction(nameof(Index));
-        return RegistrationView(new RegisterForm { ReturnUrl = returnUrl, Seller = seller });
+        return await RegistrationView(new RegisterForm
+        {
+            ReturnUrl = returnUrl, Seller = seller, RegistrationKey = Guid.NewGuid()
+        }, cancellationToken);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Register(RegisterForm form)
+    [HttpPost, RequestSizeLimit(16 * 1024)]
+    public async Task<IActionResult> Register(RegisterForm form, CancellationToken cancellationToken)
     {
         if (Viewer > 0)
-            return RedirectToAction(nameof(Index));
-        var categories = form.Seller ? Market.Reference().Categories : null;
-        if (categories is not null && categories.All(category => category.Id != form.CategoryId))
-            ModelState.AddModelError(nameof(form.CategoryId), "Choose a primary category.");
+            return form.Seller && !IsAdmin ? RedirectToAction("Apply", "Seller") : RedirectToAction(nameof(Index));
+
+        if (form.RegistrationKey == Guid.Empty)
+        {
+            ModelState.Remove(nameof(form.RegistrationKey));
+            form.RegistrationKey = Guid.NewGuid();
+        }
+        if (!form.AcceptTerms)
+            ModelState.AddModelError(nameof(form.AcceptTerms), "Accept the Terms of Use and Privacy Notice to create an account.");
         if (!ModelState.IsValid)
-            return RegistrationView(form, categories);
+            return await RegistrationView(form, cancellationToken);
+
+        RegistrationResult result;
         try
         {
-            var account = Market.Register(form);
-            await HttpContext.SignInAsync(account.Principal());
-            if (form.Seller)
-                return RedirectToAction("Apply", "Seller", new { categoryId = form.CategoryId });
-            if (Url.IsLocalUrl(form.ReturnUrl))
-                return LocalRedirect(form.ReturnUrl!);
-            return RedirectToAction("Index", "Home");
+            result = await Market.Register(form, cancellationToken);
         }
-        catch (RuleException error)
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
-            ModelState.AddModelError("", error.Message);
-            return RegistrationView(form, categories);
+            logger.LogError(error, "Registration failed for seller form {SellerRegistration}.", form.Seller);
+            Response.StatusCode = StatusCodes.Status500InternalServerError;
+            ModelState.AddModelError("", "We could not create your account. Please try again.");
+            return await RegistrationView(form, cancellationToken);
         }
+        if (result.Account is not { } account)
+        {
+            ModelState.AddModelError(result.Field ?? "", result.Error!);
+            return await RegistrationView(form, cancellationToken);
+        }
+        await HttpContext.SignInAsync(account.Principal());
+        if (form.Seller)
+            return RedirectToAction("Apply", "Seller");
+        if (Url.IsLocalUrl(form.ReturnUrl))
+            return LocalRedirect(form.ReturnUrl!);
+        return RedirectToAction("Index", "Home");
     }
 
-    private ViewResult RegistrationView(RegisterForm form, List<Tiangge.Data.Row>? categories = null)
+    private async Task<ViewResult> RegistrationView(RegisterForm form, CancellationToken cancellationToken)
     {
         if (form.Seller)
-            ViewData["Categories"] = categories ?? Market.Reference().Categories;
+            ViewData["Categories"] = (await Market.Reference(cancellationToken)).Categories;
         return View(nameof(Register), form);
     }
 
@@ -86,39 +103,47 @@ public sealed partial class AccountController(Marketplace market, IConfiguration
     }
 
     [Authorize]
-    public IActionResult Index()
+    public async Task<IActionResult> Index(int notificationPage = 1, int followingPage = 1, int pageSize = 25)
     {
-        var row = Market.Personal(Viewer);
+        var row = await Market.Personal(Viewer);
         if (row is null)
             return NotFound();
         ViewData["Account"] = row;
-        ViewData["Notifications"] = Market.Notifications(Viewer);
-        ViewData["Following"] = Market.Following(Viewer);
+        var notifications = new ListPage(notificationPage, pageSize);
+        var following = new ListPage(followingPage, pageSize);
+        var notices = await Market.Notifications(Viewer, notifications);
+        var sellers = await Market.Following(Viewer, following);
+        ViewData["Notifications"] = notices.Take(notifications.Size).ToList();
+        ViewData["Following"] = sellers.Take(following.Size).ToList();
+        ViewData["HasUnreadNotifications"] = notices.Any(notice => !notice.True("is_read")) ||
+            await Market.HasUnreadNotifications(Viewer);
+        ViewData["NotificationsPager"] = new SectionPager(notifications.WithMore(notices.Count), nameof(notificationPage), "notifications");
+        ViewData["FollowingPager"] = new SectionPager(following.WithMore(sellers.Count), nameof(followingPage), "following");
         return View();
     }
 
     [Authorize, HttpGet]
-    public IActionResult Edit()
+    public async Task<IActionResult> Edit()
     {
-        var row = Market.Personal(Viewer);
+        var row = await Market.Personal(Viewer);
         return row is null ? NotFound() : View(new ProfileForm { FirstName = row["first_name"], LastName = row["last_name"], Email = row["email"] });
     }
 
     [Authorize, HttpPost]
-    public IActionResult Edit(ProfileForm form)
+    public async Task<IActionResult> Edit(ProfileForm form)
     {
-        if (!Save(() => Market.UpdateAccount(Viewer, form)))
+        if (!await Save(() => Market.UpdateAccount(Viewer, form)))
             return View(form);
         TempData["Success"] = "Account updated.";
         return RedirectToAction(nameof(Index));
     }
 
     [Authorize, HttpPost]
-    public IActionResult Preferences(bool schedules, bool listings) =>
-        BackWithResult(() => Market.Preferences(Viewer, schedules, listings), "Preferences saved.", nameof(Index));
+    public async Task<IActionResult> Preferences(bool schedules, bool listings) =>
+        await BackWithResult(() => Market.Preferences(Viewer, schedules, listings), "Preferences saved.", nameof(Index));
 
     [Authorize, HttpPost]
-    public IActionResult Read() => BackWithResult(() => Market.ReadNotifications(Viewer), "Notifications marked as read.", nameof(Index));
+    public async Task<IActionResult> Read() => await BackWithResult(() => Market.ReadNotifications(Viewer), "Notifications marked as read.", nameof(Index));
 
     [Authorize, HttpPost]
     public async Task<IActionResult> Delete(bool confirm)
@@ -128,7 +153,7 @@ public sealed partial class AccountController(Marketplace market, IConfiguration
             TempData["Error"] = "Confirm account deletion to continue.";
             return RedirectToAction(nameof(Edit));
         }
-        if (!Save(() => Market.DeleteAccount(Viewer)))
+        if (!await Save(() => Market.DeleteAccount(Viewer)))
         {
             TempData["Error"] = "This account cannot be deleted here.";
             return RedirectToAction(nameof(Edit));

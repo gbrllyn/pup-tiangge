@@ -16,7 +16,7 @@ If you already have a clone and an edited branch, work from that checkout and us
 
 ## Local setup
 
-Install the .NET 10 SDK and PostgreSQL 14 or later with the libpq client library, then start PostgreSQL. On Windows, add PostgreSQL’s `bin` directory to `PATH` so PowerShell can find `psql`, `createdb`, and libpq’s dependencies. On Linux, use your distribution’s libpq runtime package and run the PowerShell examples with PowerShell 7 (`pwsh` in place of `powershell`).
+Install the .NET 11 SDK and PostgreSQL 14 or later. Add PostgreSQL's client tools to your PATH. On Linux, use PowerShell 7 (`pwsh` in place of `powershell`).
 
 From the project root in PowerShell, run these commands against a **new development database**:
 
@@ -32,18 +32,16 @@ Set `YOUR_LOCAL_PASSWORD` to the password for `tiangge_app`, then build and star
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:ConnectionStrings__Tiangge = 'host=localhost port=5432 dbname=pup_tiangge user=tiangge_app password=YOUR_LOCAL_PASSWORD'
-# Set this on Windows if libpq.dll is outside the normal DLL search path.
-$env:Postgres__Library = 'C:\Postgre\bin\libpq.dll'
+$env:ConnectionStrings__Tiangge = 'Host=localhost;Port=5432;Database=pup_tiangge;Username=tiangge_app;Password=YOUR_LOCAL_PASSWORD'
 dotnet build
 dotnet run --no-build --urls http://localhost:5010
 ```
 
-Open [http://localhost:5010](http://localhost:5010). On Windows, update the libpq path to match your installation. Use libpq connection-string syntax and quote a password with special characters according to libpq rules. For HTTPS locally, trust the development certificate with `dotnet dev-certs https --trust` and use `--urls https://localhost:7010`. The application redirects to HTTPS outside Development.
+Open [http://localhost:5010](http://localhost:5010). For HTTPS locally, trust the development certificate with `dotnet dev-certs https --trust` and use `--urls https://localhost:7010`. The application redirects to HTTPS outside Development.
 
 Press **Ctrl+C** in the running app's terminal before rebuilding or starting another instance. On Windows, the running app holds the build output open and occupies port 5010.
 
-For settings that persist across terminals, the Development profile also reads `.local/appsettings.json`. It accepts the JSON settings `ConnectionStrings:Tiangge` and `Postgres:Library`. The `.local` folder is excluded from Git and environment variables take precedence.
+For settings that persist across terminals, the Development profile also reads `.local/appsettings.json`. It accepts the JSON setting `ConnectionStrings:Tiangge`. The `.local` folder is excluded from Git and environment variables take precedence.
 
 | Role | Seeded email | Development password |
 | --- | --- | --- |
@@ -74,7 +72,7 @@ Sign in as the seeded development admin to open the Admin Console. The **Queue**
 
 ### Run against Neon locally
 
-After linking the Neon project and pulling the branch environment with the Neon CLI, initialize a fresh database using the [Neon database setup](docs/DEPLOY-FREE.md#1-set-up-neon). Use the CLI's direct `DATABASE_URL_UNPOOLED` for owner migrations and add a pooled `TIANGGE_DATABASE_URL` with the `tiangge_app` credentials to your local env file. Tiangge can also read `DATABASE_URL` directly when its login role is `tiangge_app`. ASP.NET Core uses libpq for the connection.
+After linking the Neon project and pulling the branch environment with the Neon CLI, initialize a fresh database using the [Neon database setup](docs/DEPLOY-FREE.md#1-set-up-neon). Use the CLI's direct `DATABASE_URL_UNPOOLED` for owner migrations and add a pooled `TIANGGE_DATABASE_URL` with the `tiangge_app` credentials to your local env file. Tiangge can also read `DATABASE_URL` directly when its login role is `tiangge_app`. ASP.NET Core uses the pooled Npgsql driver. See [the migration and rollout notes](docs/REGISTRATION-AND-PERFORMANCE.md).
 
 ```powershell
 npm run build

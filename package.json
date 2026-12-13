@@ -8,9 +8,11 @@
     "build": "dotnet build Tiangge.csproj",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/start.mjs",
     "neon:migrate": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate-neon.mjs",
-    "neon:export-schema": "node scripts/export-neon-schema.mjs"
+    "neon:export-schema": "node scripts/export-neon-schema.mjs",
+    "build:assets": "esbuild wwwroot/css/site.css wwwroot/css/welcome.css wwwroot/js/site.js wwwroot/js/google-sign-in.js --bundle --minify --outdir=wwwroot/dist --outbase=wwwroot --external:/brand/* --loader:.png=file --asset-names=brand/[name]-[hash]"
   },
   "devDependencies": {
-    "@neon/config": "1.14.20"
+    "@neon/config": "1.14.20",
+    "esbuild": "^0.28.2"
   }
 }

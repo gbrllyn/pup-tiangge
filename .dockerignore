@@ -1,5 +1,7 @@
 **
 !Tiangge.csproj
+!package.json
+!package-lock.json
 !Program.cs
 !appsettings.json
 !appsettings.Production.json
@@ -17,3 +19,5 @@
 !Views/**
 !wwwroot/
 !wwwroot/**
+
+wwwroot/dist/

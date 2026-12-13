@@ -186,3 +186,71 @@ confirmDialog.addEventListener('close', () => {
         confirmedForm = undefined;
     }
 });
+
+const pendingForms = new Map();
+document.addEventListener('submit', event => {
+    const form = event.target;
+    if (event.defaultPrevented || form.method !== 'post' || form.matches('[data-google-form]')) return;
+    if (pendingForms.has(form)) {
+        event.preventDefault();
+        return;
+    }
+    const button = event.submitter;
+    if (!(button instanceof HTMLButtonElement)) return;
+
+    const original = [...button.childNodes];
+    const registration = form.hasAttribute('data-registration');
+    pendingForms.set(form, { button, original });
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = registration ? 'Creating account…' : 'Submitting…';
+    // Leave the control enabled until the browser includes its name and value in the POST.
+    setTimeout(() => {
+        if (pendingForms.has(form)) button.disabled = true;
+    }, 0);
+});
+window.addEventListener('pageshow', () => {
+    for (const { button, original } of pendingForms.values()) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        button.replaceChildren(...original);
+    }
+    pendingForms.clear();
+});
+
+const browseResults = document.querySelector('[data-browse-results]');
+if (browseResults) {
+    const status = browseResults.querySelector('[data-browse-status]');
+    const skeleton = browseResults.querySelector('.browse-skeleton');
+    const retry = browseResults.querySelector('[data-browse-retry]');
+    let request;
+    async function loadResults() {
+        request?.abort();
+        const controller = new AbortController();
+        request = controller;
+        browseResults.setAttribute('aria-busy', 'true');
+        status.textContent = 'Loading marketplace results…';
+        skeleton.hidden = false;
+        retry.hidden = true;
+        try {
+            const response = await fetch(browseResults.dataset.browseResults, { signal: controller.signal });
+            if (!response.ok) throw new Error('Marketplace results could not be loaded');
+            const content = await response.text();
+            if (controller.signal.aborted) return;
+            browseResults.innerHTML = content;
+        } catch (error) {
+            if (controller.signal.aborted) return;
+            status.textContent = 'Marketplace results could not be loaded.';
+            skeleton.hidden = true;
+            retry.hidden = false;
+        } finally {
+            if (request === controller && !controller.signal.aborted)
+                browseResults.setAttribute('aria-busy', 'false');
+        }
+    }
+    retry.addEventListener('click', loadResults);
+    window.addEventListener('pagehide', () => request?.abort());
+    window.addEventListener('pageshow', event => {
+        if (event.persisted && browseResults.getAttribute('aria-busy') === 'true') loadResults();
+    });
+    loadResults();
+}

@@ -2,7 +2,7 @@
 <a class="card seller-row" asp-controller="Home" asp-action="Seller" asp-route-id="@Model.Id">
     @if (Display.Image(Model["avatar_url"]) is { } image)
     {
-        <img class="avatar" src="@image" alt="" loading="lazy">
+        <img class="avatar" src="@image" alt="" loading="lazy" decoding="async" width="44" height="44">
     }
     else
     {

@@ -1,7 +1,7 @@
 @model SellerDashboard
 @{
     var seller = User.IsInRole("seller");
-    var latest = Model.Applications.FirstOrDefault();
+    var latest = ViewData["LatestApplication"] as Row;
     var pending = latest?["status"] == "pending";
     var today = Marketplace.CampusToday().ToString("yyyy-MM-dd");
     var next = Model.Schedules.FirstOrDefault(x => x["sell_date"] == today && x["status"] is "available" or "scheduled" or "temporarily_unavailable");
@@ -17,8 +17,8 @@
             Model.Verified ? "Your shop, products, and schedules are visible." : "Public listings resume after a valid renewal is approved.",
             ActionLabel: "Renew", ActionUrl: pending ? null : Url.Action("Apply"))' />
         <div class="stats">
-            <a class="card" asp-action="Products"><strong>@Model.Products.Count</strong><small>Products</small></a>
-            <a class="card" asp-action="Schedules"><strong>@Model.Schedules.Count(x => string.CompareOrdinal(x["sell_date"], today) >= 0 && x["status"] != "cancelled")</strong><small>Published schedules</small></a>
+            <a class="card" asp-action="Products"><strong>@Model.ProductCount</strong><small>Products</small></a>
+            <a class="card" asp-action="Schedules"><strong>@Model.ScheduleCount</strong><small>Published schedules</small></a>
             <a class="card" asp-controller="Home" asp-action="Seller" asp-route-id="@Model.Store?.Id"><strong>★</strong><small>Shop profile</small></a>
         </div>
         <section>
@@ -73,10 +73,10 @@
             {
                 <div class="form-actions"><a ui-button="primary" asp-action="Apply">@(latest["status"] == "draft" ? "Continue draft" : "Edit & resubmit")</a></div>
             }
-            @if (Model.Applications.Count > 1)
+            @if (Model.Applications.Any(application => application.Id != latest.Id))
             {
                 <details class="card padded"><summary>Application history</summary>
-                @foreach (var application in Model.Applications.Skip(1))
+                @foreach (var application in Model.Applications.Where(application => application.Id != latest.Id))
                 {
                     <div class="history-row"><span>@Display.Label(application["type"]) · @Display.Stamp(application["submitted_at"])</span><partial name="_Status" model='application["status"]' /></div>
                 }
@@ -84,4 +84,5 @@
             }
         }
     </section>
+<partial name="_ListPager" model='(SectionPager)ViewData["Pager"]!' />
 </div>

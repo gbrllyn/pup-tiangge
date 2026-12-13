@@ -25,7 +25,8 @@ public class ProfileForm
 {
     [Required, StringLength(50), Display(Name = "First name")] public string FirstName { get; set; } = "";
     [Required, StringLength(50), Display(Name = "Last name")] public string LastName { get; set; } = "";
-    [Required, EmailAddress, StringLength(100)] public string Email { get; set; } = "";
+    private string email = "";
+    [Required, EmailAddress, StringLength(100)] public string Email { get => email; set => email = value?.Trim() ?? ""; }
 }
 
 public sealed class RegisterForm : ProfileForm
@@ -35,6 +36,7 @@ public sealed class RegisterForm : ProfileForm
     public string ConfirmPassword { get; set; } = "";
     public bool AcceptTerms { get; set; }
     public string? ReturnUrl { get; set; }
+    public Guid RegistrationKey { get; set; }
     public bool Seller { get; set; }
     [Display(Name = "Primary category")] public int? CategoryId { get; set; }
 }
@@ -121,6 +123,7 @@ public sealed class BrowseFilter
     public string? Availability { get; set; }
     public string? Tab { get; set; }
     [Range(1, 100000)] public int Page { get; set; } = 1;
+    [Range(1, 48)] public int PageSize { get; set; } = 18;
     public bool Home => string.IsNullOrWhiteSpace(Q) && Category is null && Area is null && Date is null &&
         Time is null && Min is null && Max is null && Availability is null && Tab is null && Page == 1;
 }
@@ -152,7 +155,7 @@ public sealed record SearchPage(BrowseFilter Filter, List<Row> Categories, List<
     List<Row> Sellers, List<Row> Schedules, bool HasMore);
 public sealed record SellerPage(Row Seller, List<Row> Products, List<Row> Schedules, List<Row> Reviews,
     List<Row> Socials, List<Row> Transactions, bool Following, bool CanFollow, bool HasQr);
-public sealed record SellerDashboard(Row? Store, List<Row> Applications, List<Row> Products, List<Row> Schedules, bool Verified, bool HasQr);
+public sealed record SellerDashboard(Row? Store, List<Row> Applications, List<Row> Products, List<Row> Schedules, bool Verified, bool HasQr, int ProductCount = 0, int ScheduleCount = 0);
 
 public static class Display
 {

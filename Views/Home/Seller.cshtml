@@ -2,7 +2,6 @@
 @{
     var seller = Model.Seller;
     ViewData["Title"] = seller["business_name"];
-    var active = Model.Schedules.FirstOrDefault(x => x["sell_date"] == Marketplace.CampusToday().ToString("yyyy-MM-dd") && x["status"] == "available");
 }
 <a ui-button="ghost" class="back" asp-action="Index" asp-route-tab="sellers"><partial name="_Icon" model='"arrow"' /> Sellers</a>
 <article class="card seller-profile">
@@ -34,7 +33,7 @@
                 </a>
             }
         </div>
-        @if (active is not null) { <p><span class="badge green">✓ Selling today · @active["area"] until @Display.Time(active["end_time"])</span></p> }
+        @if (seller["booth_area"].Length > 0) { <p><span class="badge green">✓ Selling today · @seller["booth_area"] until @Display.Time(seller["booth_end"])</span></p> }
         @if (seller["description"].Length > 0) { <p>@seller["description"]</p> }
         @if (seller["contact_info"].Length > 0) { <p><strong>Contact</strong> · @seller["contact_info"]</p> }
         <div class="profile-actions">
@@ -62,6 +61,7 @@
         @foreach (var item in Model.Products) { <partial name="_ProductCard" model="item" /> }
     </div>
     @if (Model.Products.Count == 0) { <p class="empty">This seller has no public listings yet.</p> }
+<partial name="_ListPager" model='(SectionPager)ViewData["ProductPager"]!' />
 </section>
 <section id="schedule">
     <header class="section-head"><h2>Selling schedule</h2></header>
@@ -69,6 +69,7 @@
         @foreach (var item in Model.Schedules) { <partial name="_ScheduleCard" model="item" /> }
     </div>
     @if (Model.Schedules.Count == 0) { <p class="empty">No upcoming schedules have been posted.</p> }
+    <partial name="_ListPager" model='(SectionPager)ViewData["SchedulePager"]!' />
 </section>
 <section id="reviews">
     <header class="section-head"><h2>Reviews</h2></header>
@@ -80,6 +81,7 @@
             <a ui-button="outline" class="profile-button" asp-action="Review" asp-route-id="@seller.Id" asp-route-transaction="@purchase.Id">Rate purchase</a>
         </div>
     }
+    <partial name="_ListPager" model='(SectionPager)ViewData["PurchasePager"]!' />
     <div class="listing-grid">
         @foreach (var review in Model.Reviews)
         {
@@ -93,4 +95,5 @@
     </div>
     @if (Model.Reviews.Count == 0) { <p class="empty">This seller has no public reviews yet.</p> }
     <p><a class="minor" asp-action="Report" asp-route-id="@seller.Id">Report seller</a></p>
+    <partial name="_ListPager" model='(SectionPager)ViewData["ReviewPager"]!' />
 </section>

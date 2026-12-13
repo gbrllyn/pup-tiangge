@@ -1,3 +1,4 @@
+@inject IWebHostEnvironment WebHost
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
@@ -37,9 +38,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="@(welcome ? "#8C1F3C" : "#FFFFFF")">
     <title>@title | PUP Tiangge</title>
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <environment include="Development">
+        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    </environment>
+    <environment exclude="Development">
+        @if (WebHost.WebRootFileProvider.GetFileInfo("dist/css/site.css").Exists)
+        {
+            <link rel="stylesheet" href="~/dist/css/site.css" asp-append-version="true">
+        }
+        else
+        {
+            <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+        }
+    </environment>
     @await RenderSectionAsync("Styles", required: false)
-    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <environment include="Development">
+        <script src="~/js/site.js" asp-append-version="true" defer></script>
+    </environment>
+    <environment exclude="Development">
+        @if (WebHost.WebRootFileProvider.GetFileInfo("dist/js/site.js").Exists)
+        {
+            <script src="~/dist/js/site.js" asp-append-version="true" defer></script>
+        }
+        else
+        {
+            <script src="~/js/site.js" asp-append-version="true" defer></script>
+        }
+    </environment>
 </head>
 <body class="@(welcome ? "welcome-page" : bare ? "auth-page" : "app-page")">
 <a class="skip" href="#main">Skip to content</a>
