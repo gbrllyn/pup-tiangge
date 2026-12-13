@@ -28,11 +28,10 @@ public sealed class HomeController(Marketplace market) : AppController(market)
 
         return View(new PatchCardModel[]
         {
-            new(PatchShape.Oval, "Food", "Meryenda run, tara", "soup", Sellers(CategoryId("Food & Beverages"))),
-            new(PatchShape.Hexagon, "Anik-aniks", "Pang-ayos ng bag mo", "bag", Sellers(CategoryId("Arts & Crafts"))),
-            new(PatchShape.Circle, "Jewelry", "Bagay sa’yo ’to", "gem", Sellers(CategoryId("Jewelry & Accessories"))),
-            new(PatchShape.Cloud, "Stalls", "Lakad-lakad sa Lagoon", "rainbow", stalls),
-            new(PatchShape.Pill, "See all sellers", "Tingnan lahat ng sellers", "next", Sellers())
+            new(PatchShape.Oval, "Food", Sellers(CategoryId("Food & Beverages"))),
+            new(PatchShape.Hexagon, "Anik-aniks", Sellers(CategoryId("Arts & Crafts"))),
+            new(PatchShape.Circle, "Jewelry", Sellers(CategoryId("Jewelry & Accessories"))),
+            new(PatchShape.Cloud, "Stalls", stalls)
         });
     }
 

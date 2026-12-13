@@ -1,0 +1,19 @@
+@model PatchCardModel
+@{
+    var shape = Model.Shape switch
+    {
+        PatchShape.Oval => "M120 10C185 10 231 39 231 82S185 154 120 154 9 125 9 82 55 10 120 10Z",
+        PatchShape.Hexagon => "M113 10Q120 7 127 10L218 41Q230 45 230 57V107Q230 119 218 123L127 154Q120 157 113 154L22 123Q10 119 10 107V57Q10 45 22 41Z",
+        PatchShape.Circle => "M100 8A92 92 0 1 1 100 192A92 92 0 1 1 100 8Z",
+        PatchShape.Cloud => "M39 151C17 151 8 137 12 121C3 106 15 86 31 84C35 62 52 54 71 56C81 31 101 15 126 15C152 15 173 32 181 54C199 50 216 64 216 84C233 88 240 101 231 119C236 139 222 151 201 151Z",
+        _ => throw new ArgumentOutOfRangeException(nameof(Model.Shape))
+    };
+    var viewBox = Model.Shape == PatchShape.Circle ? "0 0 200 200" : "0 0 240 164";
+    var variant = Model.Shape.ToString().ToLowerInvariant();
+}
+<a class="patch-card patch-@variant" href="@Model.Href">
+    <svg class="patch-shape" viewBox="@viewBox" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="@shape" />
+    </svg>
+    <span class="patch-label">@Model.Label</span>
+</a>
