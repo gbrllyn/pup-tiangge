@@ -116,7 +116,6 @@ a.card:hover { text-decoration: none; border-color: var(--rose-line); }
 .desktop-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--slate); font-weight: 700; padding: 8px 12px; border-radius: var(--control-radius); white-space: nowrap; }
 .desktop-nav a:is(.current, :hover, :focus-visible) { background: var(--rose); color: var(--maroon); text-decoration: none; }
 .desktop-nav a:active { transform: scale(.95); }
-.welcome-page .welcome-shell :focus-visible { outline-color: var(--brand-gold); }
 .bottom-nav { display: none; }
 .avatar, .icon-tile {
     display: inline-grid;
@@ -364,15 +363,6 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .admin-hero h2 { color: white; }
 .danger-zone { margin-top: 15px; color: #a22129; }
 .pagination { justify-content: space-between; }
-.welcome-page { background: var(--brand-gradient); color: white; }
-.welcome-shell {
-    width: min(100%, 1150px);
-    min-height: calc(100svh - var(--topbar-height) - var(--topbar-offset));
-    margin-inline: auto;
-    padding: clamp(22px, 6.15vw, 48px) clamp(20px, 6.15vw, 48px) 26px;
-    display: flex;
-    flex-direction: column;
-}
 .welcome-menu { position: relative; z-index: 2; }
 .welcome-menu summary { list-style: none; }
 .welcome-menu summary::-webkit-details-marker { display: none; }
@@ -390,34 +380,11 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 }
 .welcome-menu nav a { display: block; padding: 8px 12px; border-radius: 6px; font-weight: 700; }
 .welcome-menu nav a:hover { background: var(--rose); text-decoration: none; }
-.welcome-hero { display: grid; gap: 18px; }
-.welcome-cover { width: 100%; height: auto; aspect-ratio: 342 / 150; object-fit: cover; object-position: center 18%; border-radius: 14px; }
-.welcome-copy h1 {
-    color: var(--brand-gold);
-    font-size: clamp(30px, 10.5vw, 44px);
-    font-weight: 800;
-    line-height: 1.12;
-    letter-spacing: -.035em;
-    text-transform: uppercase;
-    margin-bottom: 15px;
-}
-.welcome-copy h1 span { display: block; color: white; font-size: .57em; letter-spacing: 0; margin-top: 2px; }
-.welcome-copy p { color: white; font-size: 1rem; line-height: 1.58; margin-bottom: 17px; }
-.welcome-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
-.welcome-actions .primary { order: 1; margin-inline-start: auto; }
-.welcome-actions .outline { --button-fg: var(--white); --button-bg: transparent; --button-border: #ffffff99; }
-.welcome-footer { width: min(100%, 420px); margin: auto auto 0; padding-top: clamp(36px, 9vh, 82px); text-align: center; }
-.welcome-footer img { width: 100%; height: auto; }
-.welcome-footer p { color: white; margin: 14px 0 0; font-size: .77rem; line-height: 1.65; }
 @media (min-width: 760px) {
     .products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
     .product-detail { display: grid; grid-template-columns: 1fr 1fr; }
     .product-detail .product-picture { aspect-ratio: auto; }
     .categories-page { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .welcome-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(30px, 5vw, 68px); align-items: center; }
-    .welcome-cover { grid-column: 2; grid-row: 1; }
-    .welcome-copy { grid-column: 1; grid-row: 1; }
-    .welcome-copy h1 { font-size: clamp(34px, 4.4vw, 58px); }
 }
 @media (max-width: 759px) {
     .listing-grid { grid-template-columns: minmax(0, 1fr); }
