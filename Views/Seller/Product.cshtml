@@ -4,7 +4,7 @@
 <a ui-button="ghost" class="back" asp-action="Products"><partial name="_Icon" model='"arrow"' /> My products</a>
 <h1>@ViewData["Title"]</h1>
 <form asp-action="Product" asp-route-id="@id" method="post" enctype="multipart/form-data" class="card padded form-stack">
-    <partial name="_ValidationToast" model='"All"' />
+    <partial name="_ValidationToast" />
     @if (item is not null && Display.Image(item["image_url"]) is { } image)
     {
         <img class="small-preview" src="@image" alt="Current product photo"><label class="check"><input asp-for="RemoveImage"> Remove current photo</label>

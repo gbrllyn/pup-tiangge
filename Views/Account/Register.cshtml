@@ -8,7 +8,7 @@
     <a ui-button="ghost" class="back" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl"><partial name="_Icon" model='"arrow"' /> Log in</a>
     <h1>@ViewData["Title"]</h1>
     <form asp-action="Register" method="post" class="form-stack">
-        <partial name="_ValidationToast" model='"ModelOnly"' />
+        <partial name="_ValidationToast" />
         <input asp-for="ReturnUrl" type="hidden">
         <input type="hidden" name="Seller" value="@(Model.Seller ? "true" : "false")">
         <div class="form-grid">

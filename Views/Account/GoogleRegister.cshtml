@@ -5,7 +5,7 @@
     <h1>Create an account with Google</h1>
     <p>@ViewData["GoogleEmail"]</p>
     <form asp-action="GoogleRegister" method="post" class="form-stack">
-        <partial name="_ValidationToast" model='"All"' />
+        <partial name="_ValidationToast" />
         <div class="form-grid">
             <div class="field"><label asp-for="FirstName"></label><input asp-for="FirstName" autocomplete="given-name" required maxlength="50"></div>
             <div class="field"><label asp-for="LastName"></label><input asp-for="LastName" autocomplete="family-name" required maxlength="50"></div>

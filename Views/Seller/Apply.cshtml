@@ -10,7 +10,7 @@
 <h1>@ViewData["Title"]</h1>
 @if (correcting) { <partial name="_Toast" model='new ToastMessage("warning", "Corrections requested", application!["admin_note"])' /> }
 <form asp-action="Apply" method="post" enctype="multipart/form-data" class="card padded form-stack" data-wizard="@(!renewal && ViewData.ModelState.IsValid ? "true" : "false")">
-    <partial name="_ValidationToast" model='"All"' />
+    <partial name="_ValidationToast" />
     @if (!renewal)
     {
         <ol class="steps"><li data-step-label="0">Shop details</li><li data-step-label="1">Upload permit</li></ol>

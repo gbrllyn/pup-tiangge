@@ -1,7 +1,5 @@
-@model string
 @{
-    var errors = ViewData.ModelState.Where(entry => Model != "ModelOnly" || entry.Key.Length == 0)
-        .SelectMany(entry => entry.Value!.Errors)
+    var errors = ViewData.ModelState.Values.SelectMany(entry => entry.Errors)
         .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage) ? "Check the submitted values." : error.ErrorMessage)
         .Distinct().ToArray();
 }

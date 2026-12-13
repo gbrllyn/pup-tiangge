@@ -20,7 +20,7 @@
 @if (Model["status"] == "open")
 {
     <form method="post" class="card padded form-stack">
-        <partial name="_ValidationToast" model='"All"' />
+        <partial name="_ValidationToast" />
         <label for="note">Internal note</label><textarea id="note" name="note" maxlength="2000" required>@ViewData["Note"]</textarea>
         <div class="actions">
             @if (Model["review_id"].Length > 0) { <button ui-button="primary" name="decision" value="hide_review">Hide review</button> }

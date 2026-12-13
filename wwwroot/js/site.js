@@ -130,13 +130,23 @@ function activateToast(toast) {
 for (const toast of toastStack.querySelectorAll('[data-toast="transient"]')) activateToast(toast);
 
 window.showToast = (type, title, message) => {
-    const template = document.getElementById(`toast-${type}`) || document.getElementById('toast-info');
+    const variant = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+    const template = document.getElementById(`toast-${variant}`);
     const toast = template.content.firstElementChild.cloneNode(true);
     toast.querySelector('.toast-title').textContent = title;
     toast.querySelector('.toast-message').textContent = message;
     toastStack.append(toast);
     activateToast(toast);
 };
+
+for (const input of document.querySelectorAll('.input-validation-error')) input.setAttribute('aria-invalid', 'true');
+for (const [index, error] of [...document.querySelectorAll('.field-validation-error[data-valmsg-for]')].entries()) {
+    const input = error.closest('form')?.elements.namedItem(error.dataset.valmsgFor);
+    if (!(input instanceof HTMLElement)) continue;
+    error.id ||= `field-error-${index}`;
+    const current = input.getAttribute('aria-describedby');
+    input.setAttribute('aria-describedby', current ? `${current} ${error.id}` : error.id);
+}
 
 let reportingInvalidField = false;
 document.addEventListener('invalid', event => {

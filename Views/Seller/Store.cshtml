@@ -24,7 +24,7 @@
 <section>
     <h2>Shop profile</h2>
     <form asp-action="Store" method="post" enctype="multipart/form-data" class="card padded form-stack">
-        <partial name="_ValidationToast" model='"All"' />
+        <partial name="_ValidationToast" />
         <partial name="_StoreFields" model="Model" />
         <footer class="form-actions"><button ui-button="primary">Save changes</button></footer>
     </form>

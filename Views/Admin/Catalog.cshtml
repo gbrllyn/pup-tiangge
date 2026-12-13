@@ -8,7 +8,7 @@
 <a ui-button="ghost" class="back" asp-action="List" asp-route-section="@(section)"><partial name="_Icon" model='"arrow"' /> Catalog</a>
 <h1>@ViewData["Title"]</h1>
 <form asp-action="Catalog" asp-route-section="@(section)" asp-route-id="@id" method="post" class="card padded form-stack">
-    <partial name="_ValidationToast" model='"All"' />
+    <partial name="_ValidationToast" />
     <label asp-for="Name"></label><input asp-for="Name" required>
     @if (section == "categories") { <label asp-for="ShortName">Short label</label><input asp-for="ShortName"> }
     <label asp-for="Description"></label><textarea asp-for="Description"></textarea>

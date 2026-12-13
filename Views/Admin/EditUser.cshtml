@@ -10,7 +10,7 @@
         <partial name="_Status" model='account["status"]' />
     </header>
     <form asp-action="EditUser" asp-route-id="@account.Id" method="post" class="card padded form-stack">
-        <partial name="_ValidationToast" model='"All"' />
+        <partial name="_ValidationToast" />
         <label asp-for="FirstName"></label><input asp-for="FirstName" required maxlength="50">
         <label asp-for="LastName"></label><input asp-for="LastName" required maxlength="50">
         <label asp-for="Email"></label><input asp-for="Email" type="email" required maxlength="100">

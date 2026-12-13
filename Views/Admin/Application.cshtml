@@ -27,7 +27,7 @@
 @if (Model["status"] == "pending")
 {
     <form method="post" class="card padded form-stack">
-        <partial name="_ValidationToast" model='"All"' />
+        <partial name="_ValidationToast" />
         <label for="note">Note to applicant</label><textarea id="note" name="note" maxlength="2000" placeholder="Required when requesting corrections or rejecting">@ViewData["Note"]</textarea>
         <footer class="form-actions">
             <button ui-button="danger-button" class="secondary-action" name="decision" value="rejected">Reject</button>

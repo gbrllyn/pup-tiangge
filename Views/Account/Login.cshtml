@@ -6,7 +6,7 @@
         <h1>PUP Tiangge</h1><p>Student marketplace at the Lagoon</p>
     </div>
     <form asp-action="Login" method="post" class="form-stack">
-        <partial name="_ValidationToast" model='"ModelOnly"' />
+        <partial name="_ValidationToast" />
         <input asp-for="ReturnUrl" type="hidden">
         <label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="username" required placeholder="you@example.com"><span asp-validation-for="Email"></span>
         <label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password" required><span asp-validation-for="Password"></span>

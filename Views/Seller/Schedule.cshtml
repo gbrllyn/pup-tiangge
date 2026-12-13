@@ -4,7 +4,7 @@
 <a ui-button="ghost" class="back" asp-action="Schedules"><partial name="_Icon" model='"arrow"' /> My schedules</a>
 <h1>@ViewData["Title"]</h1>
 <form asp-action="Schedule" asp-route-id="@id" method="post" enctype="multipart/form-data" class="card padded form-stack">
-    <partial name="_ValidationToast" model='"All"' />
+    <partial name="_ValidationToast" />
     <label asp-for="SellDate"></label><input asp-for="SellDate" type="date" asp-format="{0:yyyy-MM-dd}" required>
     <div class="form-grid">
         <div class="field"><label asp-for="StartTime"></label><input asp-for="StartTime" type="time" asp-format="{0:HH:mm}" required></div>
