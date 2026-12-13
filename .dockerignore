@@ -11,6 +11,8 @@
 !Models/**
 !Services/
 !Services/**
+!TagHelpers/
+!TagHelpers/**
 !Views/
 !Views/**
 !wwwroot/
