@@ -1,0 +1,7 @@
+@model decimal
+@{
+    var filled = Math.Round(Math.Clamp(Model, 0m, 5m) * 2, MidpointRounding.AwayFromZero) / 2;
+}
+<span class="review-stars" role="img" aria-label="@Model.ToString("0.#") out of 5 stars">
+    <span aria-hidden="true">★★★★★</span><span aria-hidden="true" class="review-stars-fill" style="--star-fill:@((filled * 20).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%">★★★★★</span>
+</span>

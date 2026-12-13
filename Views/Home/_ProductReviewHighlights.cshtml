@@ -1,0 +1,66 @@
+@model ProductReviews
+<section class="review-highlights" aria-labelledby="review-highlights-title">
+    <header class="review-highlights-header">
+        @if (Model.Highlights.Count > 0)
+        {
+            <div class="review-avatar-stack" aria-hidden="true">
+                @foreach (var item in Model.Highlights.Take(4))
+                {
+                    <span class="review-avatar">@item.Initial</span>
+                }
+            </div>
+        }
+        <div>
+            <h2 id="review-highlights-title">What buyers are saying</h2>
+            <a href="#reviews" class="review-count-link review-highlights-count">@Model.CountLabel</a>
+        </div>
+    </header>
+
+    <div class="review-carousel" data-review-carousel role="group" aria-label="Review highlights"
+         tabindex="@(Model.Highlights.Count > 1 ? "0" : null)">
+        @if (Model.Highlights.Count > 1)
+        {
+            <div class="review-carousel-controls">
+                <button type="button" data-review-step="-1" aria-label="Previous review">‹</button>
+                <button type="button" data-review-step="1" aria-label="Next review">›</button>
+            </div>
+        }
+        <div aria-live="polite" aria-atomic="true">
+            @if (Model.Highlights.Count == 0)
+            {
+                <p class="review-carousel-empty">No reviews yet. Be the first to review this product.</p>
+            }
+            else
+            {
+                @for (var index = 0; index < Model.Highlights.Count; index++)
+                {
+                    var item = Model.Highlights[index];
+                    <article data-review-slide hidden="@(index != 0)" aria-label="Review @(index + 1) of @Model.Highlights.Count">
+                        <partial name="_ReviewStars" model="@((decimal)item.Rating)" />
+                        <strong>@item.Reviewer</strong>
+                        @if (string.IsNullOrEmpty(item.Comment))
+                        {
+                            <p class="review-rating-only">Rated this product @item.Rating out of 5.</p>
+                        }
+                        else
+                        {
+                            <blockquote>“@item.Comment”</blockquote>
+                        }
+                    </article>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="review-tiles">
+        <div class="review-tile review-tile-count">
+            <partial name="_Icon" model='"heart"' />
+            <strong>@Model.Count.ToString("N0")</strong><small>Reviews</small>
+        </div>
+        <div class="review-tile review-tile-rating">
+            <partial name="_ReviewStars" model="Model.Average" />
+            <strong>@(Model.Count > 0 ? Model.Average.ToString("F1") : "–")</strong><small>Avg. rating</small>
+        </div>
+    </div>
+    <partial name="_WriteProductReview" model="Model" />
+</section>

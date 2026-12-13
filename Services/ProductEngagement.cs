@@ -9,7 +9,7 @@ public sealed partial class Marketplace
         Required(product, "This product is unavailable.").Int("user_id");
 
     private static Task<Row?> FindPublicProductOwner(Session db, int product) => db.One("""
-        SELECT s.user_id FROM public_products p JOIN seller_profiles s ON s.id=p.seller_id WHERE p.id=$1
+        SELECT s.user_id,p.name FROM public_products p JOIN seller_profiles s ON s.id=p.seller_id WHERE p.id=$1
         """, product);
 
     private static async Task<ProductLikeState> ReadProductLikes(Session db, int product, int viewer)
@@ -46,32 +46,44 @@ public sealed partial class Marketplace
 
             var canReview = viewer > 0 && owner.Int("user_id") != viewer;
             var own = canReview ? await db.One("""
-                SELECT id,rating,comment FROM product_reviews WHERE product_id=$1 AND user_id=$2
+                SELECT id,rating,comment,is_anonymous FROM product_reviews WHERE product_id=$1 AND user_id=$2
                 """, product, viewer) : null;
-            var totals = (await db.One("""
-                SELECT count(*) AS count, coalesce(round(avg(rating),1),0) AS average
-                FROM product_reviews WHERE product_id=$1
-                """, product))!;
-            var rows = await db.Query("""
-                SELECT r.id,r.product_id,r.user_id,r.rating,r.comment,
-                       extract(epoch FROM r.created_at) AS created_epoch,
-                       extract(epoch FROM r.updated_at) AS updated_epoch,
-                       concat_ws(' ',u.first_name,u.last_name) AS reviewer
-                FROM product_reviews r JOIN users u ON u.id=r.user_id
-                WHERE r.product_id=$1
-                ORDER BY r.created_at DESC,r.id DESC LIMIT $2 OFFSET $3
-                """, product, paging.Limit, paging.Offset);
-            var items = rows.Take(paging.Size).Select(row => new ProductReview(row.Id, row.Int("product_id"),
-                row.Int("user_id"), row.Int("rating"), row["comment"],
-                DateTimeOffset.UnixEpoch.AddSeconds((double)row.Money("created_epoch")),
-                DateTimeOffset.UnixEpoch.AddSeconds((double)row.Money("updated_epoch")), row["reviewer"])).ToList();
+            var ratings = await db.Query("""
+                SELECT rating,count(*) AS count FROM product_reviews WHERE product_id=$1 GROUP BY rating
+                """, product);
+            var counts = ratings.ToDictionary(row => row.Int("rating"), row => row.Int("count"));
+            var bands = Enumerable.Range(1, 5).Reverse().Select(rating => new RatingBand(rating, counts.GetValueOrDefault(rating))).ToList();
+            var total = bands.Sum(band => band.Count);
+            var average = total == 0 ? 0 : Math.Round(bands.Sum(band => (decimal)band.Rating * band.Count) / total, 1, MidpointRounding.AwayFromZero);
+            var rows = await ReadReviewPage(db, product, viewer, paging.Limit, paging.Offset);
+            var items = rows.Take(paging.Size).ToList();
+            var highlights = paging.Page == 1 ? items : await ReadReviewPage(db, product, viewer, 10, 0);
             draft ??= own is null ? new ProductReviewForm() :
-                new ProductReviewForm { ReviewId = own.Id, Rating = own.Int("rating"), Comment = own["comment"] };
+                new ProductReviewForm
+                {
+                    ReviewId = own.Id, Rating = own.Int("rating"), Comment = own["comment"],
+                    IsAnonymous = own.True("is_anonymous")
+                };
             // An out-of-date create form can become an edit form after a concurrent submission.
             draft.ReviewId = own?.Id;
-            return new ProductReviews(product, totals.Money("average"), totals.Int("count"),
-                paging.WithMore(rows.Count), items, draft, canReview, own is not null);
+            return new ProductReviews(product, owner["name"], average, total, bands,
+                paging.WithMore(rows.Count), items, highlights, draft, canReview);
         }, cancellationToken);
+
+    private static async Task<List<ProductReview>> ReadReviewPage(Session db, int product, int viewer, int limit, int offset)
+    {
+        var rows = await db.Query("""
+            SELECT r.id,r.rating,r.comment,r.is_anonymous,r.user_id=$2 AS is_viewer,
+                   extract(epoch FROM r.created_at) AS created_epoch,
+                   CASE WHEN r.is_anonymous THEN 'Anonymous' ELSE concat_ws(' ',u.first_name,u.last_name) END AS reviewer
+            FROM product_reviews r JOIN users u ON u.id=r.user_id
+            WHERE r.product_id=$1
+            ORDER BY r.created_at DESC,r.id DESC LIMIT $3 OFFSET $4
+            """, product, viewer, limit, offset);
+        return rows.Select(row => new ProductReview(row.Id, row.Int("rating"), row["comment"],
+            DateTimeOffset.UnixEpoch.AddSeconds((double)row.Money("created_epoch")),
+            row["reviewer"], row.True("is_anonymous"), row.True("is_viewer"))).ToList();
+    }
 
     public Task SaveProductReview(int product, int viewer, ProductReviewForm form, CancellationToken cancellationToken) =>
         Run(viewer, "member", async db =>
@@ -79,19 +91,19 @@ public sealed partial class Marketplace
             Need(PublicProductOwner(await FindPublicProductOwner(db, product)) != viewer,
                 "You can review other sellers' products.");
             var comment = Clean(form.Comment);
-            Need(form.Rating is >= 1 and <= 5 && (comment?.Length ?? 0) <= 1000,
-                "Choose a rating from 1 to 5 stars and keep your review to 1,000 characters or fewer.");
+            Need(form.Rating is >= 1 and <= 5 && (comment?.Length ?? 0) <= ProductReviewForm.CommentLimit,
+                "Choose a rating from 1 to 5 stars and keep your review to 200 characters or fewer.");
             if (form.ReviewId is int review)
                 Need(await Exists(db, """
-                    UPDATE product_reviews SET rating=$4,comment=$5,updated_at=now()
+                    UPDATE product_reviews SET rating=$4,comment=$5,is_anonymous=$6,updated_at=now()
                     WHERE id=$1 AND product_id=$2 AND user_id=$3 RETURNING id
-                    """, review, product, viewer, form.Rating, comment),
+                    """, review, product, viewer, form.Rating, comment, form.IsAnonymous),
                     "That review changed. Check the current form and try again.");
             else
                 Need(await Exists(db, """
-                    INSERT INTO product_reviews(product_id,user_id,rating,comment) VALUES($1,$2,$3,$4)
+                    INSERT INTO product_reviews(product_id,user_id,rating,comment,is_anonymous) VALUES($1,$2,$3,$4,$5)
                     ON CONFLICT(product_id,user_id) DO NOTHING RETURNING id
-                    """, product, viewer, form.Rating, comment), "You already reviewed this product. You can edit your review below.");
+                    """, product, viewer, form.Rating, comment, form.IsAnonymous), "You already reviewed this product. You can edit your review below.");
             return true;
         }, cancellationToken);
 

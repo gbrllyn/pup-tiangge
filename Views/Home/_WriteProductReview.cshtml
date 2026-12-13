@@ -1,0 +1,16 @@
+@model ProductReviews
+@{
+    var signInReturn = Url.Action("Product", new { id = Model.ProductId, showReviews = true }) + "#reviews";
+}
+@if (Model.CanReview)
+{
+    <button ui-button="outline" class="review-write" type="button" data-open-review>
+        <partial name="_Icon" model='"pencil"' /> @(Model.HasReview ? "Edit your review" : "Write a Review")
+    </button>
+}
+else if (User.Identity?.IsAuthenticated != true)
+{
+    <a ui-button="outline" class="review-write" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@signInReturn">
+        <partial name="_Icon" model='"pencil"' /> Write a Review
+    </a>
+}

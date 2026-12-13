@@ -15,7 +15,7 @@ public sealed partial class HomeController
     public async Task<IActionResult> ProductReviews(int id, int page, CancellationToken cancellationToken)
     {
         var reviews = await Market.ProductReviews(id, Viewer, new ListPage(page, 10), null, cancellationToken);
-        return reviews is null ? NotFound() : PartialView("_ProductReviews", reviews);
+        return reviews is null ? NotFound() : PartialView("_ProductReviewFragments", reviews);
     }
 
     [Authorize, HttpPost]
@@ -38,10 +38,19 @@ public sealed partial class HomeController
     [Authorize, HttpPost]
     public async Task<IActionResult> SaveProductReview(int id, ProductReviewForm form, CancellationToken cancellationToken)
     {
+        var wantsJson = Request.GetTypedHeaders().Accept?.Any(type => type.MediaType == "application/json") == true;
         if (await Save(() => Market.SaveProductReview(id, Viewer, form, cancellationToken)))
         {
+            if (wantsJson)
+                return NoContent();
             TempData["Success"] = form.ReviewId.HasValue ? "Review updated." : "Review published.";
             return ToProductReviews(id);
+        }
+        if (wantsJson)
+        {
+            var message = ModelState.Values.SelectMany(entry => entry.Errors)
+                .Select(error => error.ErrorMessage).FirstOrDefault(error => !string.IsNullOrWhiteSpace(error));
+            return UnprocessableEntity(new { message = message ?? "Check your rating and try again." });
         }
         return await RenderProduct(id, true, 1, form, cancellationToken);
     }
