@@ -68,7 +68,7 @@
         @if (following.Count == 0) { <p class="empty">You have no visible followed sellers.</p> }
     </section>
     <div class="profile-actions account-actions">
-        @if (User.IsInRole("buyer")) { <a ui-button="gold" class="profile-button" asp-controller="Seller" asp-action="Index"><partial name="_Icon" model='"bag"' /> Become a seller</a> }
+        @if (User.IsInRole("buyer")) { <a ui-button="primary" class="profile-button" asp-controller="Seller" asp-action="Index"><partial name="_Icon" model='"bag"' /> Become a seller</a> }
         @if (User.IsInRole("seller")) { <a ui-button="soft" class="profile-button" asp-controller="Seller" asp-action="Index"><partial name="_Icon" model='"bag"' /> Seller Hub</a> }
         @if (User.IsInRole("admin")) { <a ui-button="soft" class="profile-button" asp-controller="Admin" asp-action="Index"><partial name="_Icon" model='"shield"' /> Admin Console</a> }
         <form asp-action="Logout" method="post"><button ui-button="outline" class="profile-button"><partial name="_Icon" model='"logout"' /> Log out</button></form>

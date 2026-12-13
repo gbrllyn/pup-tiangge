@@ -8,7 +8,7 @@
 <header class="page-head"><h1>Admin Console</h1></header>
 <div class="admin-hero">
     <h2>@Model["pending"] @(Model.Int("pending") == 1 ? "application is" : "applications are") waiting for review</h2>
-    <a ui-button="gold" class="small" asp-action="List" asp-route-section="applications" asp-route-filter="pending">Open queue</a>
+    <a ui-button="primary" class="small" asp-action="List" asp-route-section="applications" asp-route-filter="pending">Open queue</a>
 </div>
 <div class="stats">
     <a class="card" asp-action="List" asp-route-section="applications" asp-route-filter="pending"><strong class="amber-text">@Model["pending"]</strong><small>Pending applications</small></a>

@@ -30,6 +30,14 @@ for (const form of document.querySelectorAll('[data-wizard="true"]')) {
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+const pageHeading = document.querySelector('main h1');
+const barTitle = document.querySelector('.topbar .brand strong');
+if (pageHeading && pageHeading.textContent.trim() === barTitle?.textContent.trim()) {
+    pageHeading.classList.add('visually-hidden');
+    const header = pageHeading.closest('.page-head');
+    if (header?.children.length === 1) header.classList.add('title-only');
+}
+
 const bottomNav = document.querySelector('[data-bottom-nav]');
 if (bottomNav) {
     const items = [...bottomNav.querySelectorAll('a')];
@@ -102,12 +110,12 @@ function activateToast(toast) {
     toast.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') resume('hover'); });
     toast.addEventListener('pointerdown', event => {
         if (event.pointerType === 'mouse') return;
-        pause('touch');
+        pause(event.pointerId);
         const finish = end => {
             if (end.pointerId !== event.pointerId) return;
             window.removeEventListener('pointerup', finish);
             window.removeEventListener('pointercancel', finish);
-            resume('touch');
+            resume(event.pointerId);
         };
         window.addEventListener('pointerup', finish);
         window.addEventListener('pointercancel', finish);
@@ -119,7 +127,7 @@ function activateToast(toast) {
     resume();
 }
 
-for (const toast of toastStack.querySelectorAll('[data-toast]')) activateToast(toast);
+for (const toast of toastStack.querySelectorAll('[data-toast="transient"]')) activateToast(toast);
 
 window.showToast = (type, title, message) => {
     const template = document.getElementById(`toast-${type}`) || document.getElementById('toast-info');

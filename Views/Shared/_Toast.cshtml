@@ -2,7 +2,7 @@
 @{
     var icon = Model.Type switch { "success" => "check", "error" => "warning", _ => "info" };
 }
-<article class="toast toast-@Model.Type" data-toast="@(Model.Transient ? "transient" : null)">
+<article class="toast toast-@Model.Type" data-toast="@(Model.Transient ? "transient" : "persistent")">
     <span class="toast-icon" aria-hidden="true"><span><partial name="_Icon" model="icon" /></span></span>
     <div class="toast-copy" role="@(Model.Transient || Model.Type == "error" ? (Model.Type == "error" ? "alert" : "status") : null)">
         <strong class="toast-title">@Model.Title</strong>
