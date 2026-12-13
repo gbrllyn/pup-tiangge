@@ -1,10 +1,22 @@
 # PUP Tiangge
 
-ASP.NET Core MVC marketplace for discovering campus sellers at PUP. The app uses Razor views, cookie authentication, PostgreSQL, and the exports in [assets](assets). Core workflows are described in [the requirements](docs/REQS.pdf).
+PUP Tiangge is an ASP.NET Core MVC marketplace for discovering campus sellers at PUP. The app uses Razor views, cookie authentication, and PostgreSQL.
+
+## Get your branch
+
+Fork the [PUP Tiangge repository](https://github.com/gbrllyn/pup-tiangge) on GitHub if you need your own copy to push to. Install Git, then clone the repository that will host your branch. Replace `YOUR_GITHUB_USERNAME` with the owner of your fork or shared repository.
+
+```powershell
+git clone https://github.com/YOUR_GITHUB_USERNAME/pup-tiangge.git
+cd pup-tiangge
+git switch -c my-edits
+```
+
+If you already have a clone and an edited branch, work from that checkout and use `git switch my-edits` with your branch name. If the branch is already on GitHub but you need a new checkout, add `--branch my-edits` to `git clone` and skip the branch creation command.
 
 ## Local setup
 
-Install the .NET 10 SDK, PostgreSQL 14 or later, and its libpq client library. On Windows, add PostgreSQL’s `bin` directory to `PATH` so PowerShell can find `psql`, `createdb`, and libpq’s dependencies. On Linux, use your distribution’s libpq runtime package. The app uses libpq through a local native binding.
+Install the .NET 10 SDK and PostgreSQL 14 or later with the libpq client library, then start PostgreSQL. On Windows, add PostgreSQL’s `bin` directory to `PATH` so PowerShell can find `psql`, `createdb`, and libpq’s dependencies. On Linux, use your distribution’s libpq runtime package and run the PowerShell examples with PowerShell 7 (`pwsh` in place of `powershell`).
 
 From the project root in PowerShell, run these commands against a **new development database**:
 
@@ -14,9 +26,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Initialize-Database.
 psql -h localhost -U postgres -d pup_tiangge -c '\password tiangge_app'
 ```
 
-PostgreSQL prompts for the database owner’s password and for the new application-role password. The migrations install the sample marketplace and development accounts from `002_seed.sql`. The setup script tracks applied migrations and can be rerun against databases initialized by that script.
+Use the PostgreSQL owner’s password when prompted, then choose a local password for `tiangge_app` when `\password` asks for it. If that role already has a password on your PostgreSQL server, reuse it and skip `\password`. The migrations install the sample marketplace and development accounts from `002_seed.sql`. After pulling branch changes that add migrations, rerun `Initialize-Database.ps1` against your existing development database to apply pending migrations.
 
-Start the app:
+Set `YOUR_LOCAL_PASSWORD` to the password for `tiangge_app`, then build and start the app.
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
@@ -41,9 +53,24 @@ For settings that persist across terminals, the Development profile also reads `
 
 Sign in as the seeded development admin to open the Admin Console. The **Queue** has pending seller permits and renewals. Open a submission to download its permit and approve it, request corrections, or reject it. Under **Users**, select **Manage** to edit account details, set a new password, suspend access, or delete an account. Password changes sign out existing Tiangge sessions. Deletion anonymizes the account and removes its private uploads while retaining marketplace records.
 
-## Production deployment
+## Deploy your branch on Render
 
-See [deploy on the Render and Neon free tiers](docs/DEPLOY-FREE.md) or [deploy with IIS](docs/DEPLOY-IIS.md).
+1. Commit the edits you tested locally and push the branch to the GitHub repository connected to your deployment. Replace `my-edits` with your branch name. `git remote -v` shows where `origin` points.
+
+   ```powershell
+   git status
+   git add -p
+   git commit -m "Describe your changes"
+   git push -u origin my-edits
+   git rev-parse --short HEAD
+   ```
+
+   Stage any new files with `git add` before committing. If your edits are already committed, start with `git push`.
+
+2. Create a fresh Neon database for this deployment. From your edited checkout, use Node.js 22.20 or later and follow [the Neon database setup](docs/DEPLOY-FREE.md#1-set-up-neon) to apply the branch’s migrations, enable the `tiangge_app` role, and copy its pooled connection URL. This setup skips the local demo accounts.
+3. In Render, choose **New → Web Service** and connect the GitHub repository you pushed to. Give the service its own name, select **`my-edits`** in **Branch**, choose **Docker**, and leave **Root Directory** blank to use the root `Dockerfile`. Add `TIANGGE_DATABASE_URL` with the pooled `tiangge_app` URL under **Environment Variables**, then deploy. [Render setup guide](https://render.com/docs/your-first-deploy)
+4. Open the service’s `onrender.com` URL and verify that the live deploy shows the commit you pushed. Follow [the deployment guide](docs/DEPLOY-FREE.md#2-deploy-the-repository-on-render) to register and promote the first admin. If you enable Google sign-in, add this service’s HTTPS origin to your Google OAuth client.
+5. To publish more changes, commit and push to the same branch. With **Auto-Deploy** set to **On Commit**, Render builds each push to that branch. With auto-deploy off, use **Manual Deploy → Deploy latest commit**. Apply any new database migrations to this service’s Neon database before deploying code that depends on them. [Render deploy options](https://render.com/docs/deploys)
 
 ### Run against Neon locally
 

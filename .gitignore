@@ -10,3 +10,10 @@ assets/
 
 .neon
 node_modules/
+.codex/
+# Keep the scripts used by the documented setup and deployment workflows.
+/scripts/*
+!/scripts/Initialize-Database.ps1
+!/scripts/start.mjs
+!/scripts/migrate-neon.mjs
+!/scripts/export-neon-schema.mjs
