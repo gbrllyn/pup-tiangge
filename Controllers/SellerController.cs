@@ -206,19 +206,4 @@ public sealed class SellerController(Marketplace market) : AppController(market)
         var upload = remove ? null : await Marketplace.ValidateUpload(image, HttpContext.RequestAborted) ?? throw new RuleException("Choose a QR image to upload.");
         await Market.SaveQr(Viewer, upload);
     }, remove ? "Payment QR removed." : "Payment QR saved.", nameof(Store));
-
-    [Authorize(Roles = "seller"), HttpGet]
-    public IActionResult Confirm() => View();
-
-    [Authorize(Roles = "seller"), HttpPost]
-    public async Task<IActionResult> Confirm(string? email, bool complete)
-    {
-        if (!complete || string.IsNullOrWhiteSpace(email) || email.Length > 100 ||
-            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
-            ModelState.AddModelError("", "Enter the buyer's email and confirm the purchase took place.");
-        if (!await Save(() => Market.ConfirmPurchase(Viewer, email!)))
-            return View();
-        TempData["Success"] = "Purchase confirmed. The buyer can now leave a review.";
-        return RedirectToAction(nameof(Index));
-    }
 }

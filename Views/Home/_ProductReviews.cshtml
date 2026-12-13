@@ -1,0 +1,81 @@
+﻿@model ProductReviews
+@{
+    var signInReturn = Url.Action("Product", new { id = Model.ProductId, showReviews = true }) + "#reviews";
+    var admin = User.IsInRole("admin");
+}
+<div class="stack" data-review-content>
+    <p class="review-summary"><span class="star" aria-hidden="true">★</span>
+        <strong>@(Model.Count > 0 ? $"{Model.Average:N1} out of 5" : "No ratings yet")</strong>
+        <span class="muted">(@Model.Count @(Model.Count == 1 ? "review" : "reviews"))</span>
+    </p>
+    @if (Model.Items.Count > 0)
+    {
+        <ul class="review-list">
+            @foreach (var item in Model.Items)
+            {
+                <li class="review-entry">
+                    <div class="review-byline">
+                        <strong>@item.Reviewer</strong>
+                        <span class="star" aria-label="@item.Rating out of 5 stars">@(new string('★', item.Rating))</span>
+                        <time class="muted" datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToOffset(TimeSpan.FromHours(8)).ToString("MMM d, yyyy")</time>
+                    </div>
+                    @if (!string.IsNullOrEmpty(item.Comment)) { <p class="review-comment">@item.Comment</p> }
+                    @if (admin && item.UserId != User.AccountId())
+                    {
+                        <form asp-action="ModerateProductReview" asp-route-id="@Model.ProductId" asp-route-reviewId="@item.Id" method="post">
+                            <button ui-button="ghost" type="submit" data-confirm="Remove this product review?">Remove review</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Paging.Page > 1 || Model.Paging.HasMore)
+    {
+        <nav class="actions pagination" aria-label="Review pages">
+            @if (Model.Paging.Page > 1)
+            {
+                <a ui-button="outline" asp-action="Product" asp-route-id="@Model.ProductId" asp-route-showReviews="true"
+                   asp-route-reviewPage="@(Model.Paging.Page - 1)" asp-fragment="reviews"
+                   data-review-page="@Url.Action("ProductReviews", new { id = Model.ProductId, page = Model.Paging.Page - 1 })">Previous</a>
+            }
+            <span>Page @Model.Paging.Page</span>
+            @if (Model.Paging.HasMore)
+            {
+                <a ui-button="outline" asp-action="Product" asp-route-id="@Model.ProductId" asp-route-showReviews="true"
+                   asp-route-reviewPage="@(Model.Paging.Page + 1)" asp-fragment="reviews"
+                   data-review-page="@Url.Action("ProductReviews", new { id = Model.ProductId, page = Model.Paging.Page + 1 })">Next</a>
+            }
+        </nav>
+    }
+    <p data-review-page-status role="status" hidden></p>
+    <partial name="_ValidationToast" />
+    @if (Model.CanReview)
+    {
+        <form asp-action="SaveProductReview" asp-route-id="@Model.ProductId" method="post" class="form-stack product-review-form">
+            <h3>@(Model.HasReview ? "Edit your review" : "Write a review")</h3>
+            @if (Model.Draft.ReviewId is int editId) { <input type="hidden" name="ReviewId" value="@editId"> }
+            <fieldset class="stars"><legend>Your rating</legend>
+                @for (var i = 1; i <= 5; i++)
+                {
+                    <label><input type="radio" name="Rating" value="@i" checked="@(Model.Draft.Rating == i)" required aria-label="@i @(i == 1 ? "star" : "stars")"><span aria-hidden="true">★</span></label>
+                }
+            </fieldset>
+            <label for="product-review-comment">Comment (optional)</label>
+            <textarea id="product-review-comment" name="Comment" maxlength="1000" rows="3">@Model.Draft.Comment</textarea>
+            <div class="actions">
+                <button ui-button="primary" type="submit">@(Model.HasReview ? "Save changes" : "Publish review")</button>
+            </div>
+        </form>
+        @if (Model.Draft.ReviewId is int ownReviewId)
+        {
+            <form asp-action="DeleteProductReview" asp-route-id="@Model.ProductId" asp-route-reviewId="@ownReviewId" method="post">
+                <button ui-button="outline" type="submit" data-confirm="Delete your review?">Delete your review</button>
+            </form>
+        }
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <a ui-button="outline" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@signInReturn">Sign in to review</a>
+    }
+</div>

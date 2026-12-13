@@ -51,12 +51,15 @@
                 "application_verified" => ("success", "Permit approved"),
                 "application_needs_correction" => ("warning", "Corrections requested"),
                 "application_rejected" => ("error", "Application rejected"),
-                "purchase_confirmed" => ("success", "Purchase confirmed"),
                 "schedule_reminder" => ("info", "Schedule reminder"),
+                "purchase_confirmed" => ("info", "Past purchase"),
                 _ => ("info", Display.Label(notification["type"]))
             };
+            var message = notification["type"] == "purchase_confirmed"
+                ? "Open a product page to leave a review. Reviews are published immediately."
+                : notification["message"];
             <div class="notification-entry @(notification.True("is_read") ? null : "unread")">
-                <partial name="_Toast" model='new ToastMessage(type, title, notification["message"], Detail: Display.Stamp(notification["created_at"]))' />
+                <partial name="_Toast" model='new ToastMessage(type, title, message, Detail: Display.Stamp(notification["created_at"]))' />
             </div>
         }
         </div>

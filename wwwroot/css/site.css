@@ -474,3 +474,14 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
     border-radius: 1rem;
     background: #f3eef0;
 }
+
+.product-like { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.product-like [aria-pressed="true"] .icon { fill: currentColor; }
+.product-like [data-like-error] { color: var(--maroon); }
+.product-reviews { margin-block: 16px; }
+.product-reviews h2 { margin-bottom: 12px; }
+.review-summary, .review-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.review-list { list-style: none; padding: 0; margin: 0; }
+.review-entry { border-bottom: 1px solid var(--line); padding: 10px 0; overflow-wrap: anywhere; }
+.review-entry .review-comment { margin: 5px 0; white-space: pre-wrap; }
+.product-review-form { padding-block: 8px; }

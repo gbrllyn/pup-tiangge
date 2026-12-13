@@ -6,7 +6,7 @@ using Tiangge.Services;
 
 namespace Tiangge.Controllers;
 
-public sealed class HomeController(Marketplace market) : AppController(market)
+public sealed partial class HomeController(Marketplace market) : AppController(market)
 {
     [HttpGet]
     public async Task<IActionResult> Welcome(CancellationToken cancellationToken)
@@ -85,36 +85,24 @@ public sealed class HomeController(Marketplace market) : AppController(market)
     }
 
     public async Task<IActionResult> Seller(int id, int productPage = 1, int schedulePage = 1,
-        int reviewPage = 1, int purchasePage = 1, int pageSize = 18)
+        int reviewPage = 1, int pageSize = 18)
     {
         var products = new ListPage(productPage, pageSize);
         var schedules = new ListPage(schedulePage, pageSize);
         var reviews = new ListPage(reviewPage, pageSize);
-        var purchases = new ListPage(purchasePage, pageSize);
-        var seller = await Market.PublicSeller(id, Viewer, products, schedules, reviews, purchases);
+        var seller = await Market.PublicSeller(id, Viewer, products, schedules, reviews);
         if (seller is null)
             return NotFound();
 
         ViewData["ProductPager"] = new SectionPager(products.WithMore(seller.Products.Count), nameof(productPage), "products");
         ViewData["SchedulePager"] = new SectionPager(schedules.WithMore(seller.Schedules.Count), nameof(schedulePage), "schedule");
         ViewData["ReviewPager"] = new SectionPager(reviews.WithMore(seller.Reviews.Count), nameof(reviewPage), "reviews");
-        ViewData["PurchasePager"] = new SectionPager(purchases.WithMore(seller.Transactions.Count), nameof(purchasePage), "reviews");
         return View(seller with
         {
             Products = seller.Products.Take(products.Size).ToList(),
             Schedules = seller.Schedules.Take(schedules.Size).ToList(),
-            Reviews = seller.Reviews.Take(reviews.Size).ToList(),
-            Transactions = seller.Transactions.Take(purchases.Size).ToList()
+            Reviews = seller.Reviews.Take(reviews.Size).ToList()
         });
-    }
-
-    public async Task<IActionResult> Product(int id, CancellationToken cancellationToken)
-    {
-        var (product, gallery) = await Market.ProductPage(id, Viewer, cancellationToken);
-        if (product is null)
-            return NotFound();
-        ViewData["Gallery"] = gallery;
-        return View(product);
     }
 
     [Authorize]
@@ -127,33 +115,6 @@ public sealed class HomeController(Marketplace market) : AppController(market)
     [Authorize, HttpPost]
     public async Task<IActionResult> Follow(int id, bool follow) =>
         await BackWithResult(() => Market.Follow(Viewer, id, follow), follow ? "Seller followed." : "Seller unfollowed.", nameof(Seller), new { id });
-
-    [Authorize]
-    public async Task<IActionResult> Review(int id, int transaction)
-    {
-        var seller = await Market.SellerForAction(id, Viewer, transaction);
-        if (seller is null)
-            return NotFound();
-        ViewData["Seller"] = seller;
-        ViewData["PurchaseDate"] = seller["confirmed_at"];
-        return View(new ReviewForm());
-    }
-
-    [Authorize, HttpPost]
-    public async Task<IActionResult> Review(int id, int transaction, ReviewForm form)
-    {
-        if (await Save(() => Market.Review(Viewer, id, transaction, form)))
-        {
-            TempData["Success"] = "Review posted.";
-            return RedirectToAction(nameof(Seller), new { id });
-        }
-        var seller = await Market.SellerForAction(id, Viewer, transaction);
-        if (seller is null)
-            return NotFound();
-        ViewData["Seller"] = seller;
-        ViewData["PurchaseDate"] = seller["confirmed_at"];
-        return View(form);
-    }
 
     [Authorize]
     public async Task<IActionResult> Report(int id, int? productId, int? reviewId)

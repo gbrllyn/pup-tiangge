@@ -73,15 +73,7 @@
 </section>
 <section id="reviews">
     <header class="section-head"><h2>Reviews</h2></header>
-    <p class="muted">Reviews come from seller-confirmed purchases. The marketplace cannot independently verify purchases.</p>
-    @foreach (var purchase in Model.Transactions)
-    {
-        <div class="card seller-row">
-            <small class="row-body">Purchase on @Display.Date(purchase["confirmed_at"].Split(' ')[0])</small>
-            <a ui-button="outline" class="profile-button" asp-action="Review" asp-route-id="@seller.Id" asp-route-transaction="@purchase.Id">Rate purchase</a>
-        </div>
-    }
-    <partial name="_ListPager" model='(SectionPager)ViewData["PurchasePager"]!' />
+    <p class="muted">Signed-in users can like products and leave one review per product. Reviews are published immediately.</p>
     <div class="listing-grid">
         @foreach (var review in Model.Reviews)
         {

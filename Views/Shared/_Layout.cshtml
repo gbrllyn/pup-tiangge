@@ -16,7 +16,7 @@
         new("Catalog", "grid", "/Admin/List?section=categories", section is "categories" or "areas" or "products" or "schedules" or "sellers"),
         new("Users", "user", "/Admin/List?section=users", section == "users")
     ] : seller ? [
-        new("Overview", "home", "/Seller", action is "Index" or "Apply" or "Confirm"),
+        new("Overview", "home", "/Seller", action is "Index" or "Apply"),
         new("Products", "bag", "/Seller/Products", action is "Product" or "Products"),
         new("Schedules", "calendar", "/Seller/Schedules", action is "Schedule" or "Schedules"),
         new("QR & links", "qr", "/Seller/Store", action == "Store"), new("Account", "user", "/Account", false)

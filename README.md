@@ -14,6 +14,10 @@ git switch -c my-edits
 
 If you already have a clone and an edited branch, work from that checkout and use `git switch my-edits` with your branch name. If the branch is already on GitHub but you need a new checkout, add `--branch my-edits` to `git clone` and skip the branch creation command.
 
+## Product reviews
+
+Signed-in users can like products and leave one review per product. Reviews are published immediately. Reviewers can edit or delete their own reviews from the product page, and sellers can review products from other shops.
+
 ## Local setup
 
 Install the .NET 11 SDK and PostgreSQL 14 or later. Add PostgreSQL's client tools to your PATH. On Linux, use PowerShell 7 (`pwsh` in place of `powershell`).

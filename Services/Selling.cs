@@ -341,16 +341,6 @@ public sealed partial class Marketplace
         return true;
     });
 
-    public Task ConfirmPurchase(int user, string email) => As(user, async db =>
-    {
-        var seller = await VerifiedStore(db, user);
-        var buyer = Required(await db.One("SELECT id FROM users WHERE normalized_email=normalize_account_email($1) AND id<>$2 AND status='active' AND role<>'admin'",
-            Email(email), user), "Enter the email of an active buyer other than yourself.");
-        await db.Execute("INSERT INTO confirmed_transactions(seller_id,buyer_id) VALUES($1,$2)", seller, buyer.Id);
-        await Notify(db, buyer.Id, "purchase_confirmed", "A seller confirmed your purchase. Open the seller's profile to leave a review.");
-        return true;
-    });
-
     private static DateOnly? ParseDate(string? date) => DateOnly.TryParse(date, out var value) ? value : null;
     public static DateOnly CampusToday() => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
 }

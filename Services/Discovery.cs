@@ -91,7 +91,7 @@ public sealed partial class Marketplace
     private static string? Pattern(string? keyword) => keyword is null ? null :
         "%" + keyword.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
-    public Task<SellerPage?> PublicSeller(int id, int viewer, ListPage products, ListPage schedules, ListPage reviews, ListPage purchases) => As(viewer, async db =>
+    public Task<SellerPage?> PublicSeller(int id, int viewer, ListPage products, ListPage schedules, ListPage reviews) => As(viewer, async db =>
     {
         var seller = await db.One("""
             SELECT s.id,s.business_name,s.description,s.contact_info,s.avatar_url,s.cover_url,r.average_rating,r.review_count,
@@ -111,32 +111,23 @@ public sealed partial class Marketplace
             await db.Query(ScheduleDetails + " WHERE sc.seller_id=$1 AND sc.sell_date>=CURRENT_DATE ORDER BY sc.sell_date,sc.start_time,sc.id LIMIT $2 OFFSET $3", id, schedules.Limit, schedules.Offset),
             await db.Query("SELECT id,rating,comment,created_at FROM public_reviews WHERE seller_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3", id, reviews.Limit, reviews.Offset),
             await db.Query("SELECT platform,url FROM public_social_links WHERE seller_id=$1 ORDER BY platform", id),
-            await db.Query("""
-                SELECT t.id,t.confirmed_at FROM confirmed_transactions t
-                WHERE t.buyer_id=$1 AND t.seller_id=$2
-                 AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.transaction_id=t.id)
-                ORDER BY t.confirmed_at DESC,t.id DESC LIMIT $3 OFFSET $4
-                """, viewer, id, purchases.Limit, purchases.Offset),
             canFollow && await Exists(db, "SELECT id FROM follows WHERE seller_id=$1 AND user_id=$2", id, viewer),
             canFollow,
             viewer > 0 && await Exists(db, "SELECT id FROM qr_codes WHERE seller_id=$1 AND image_url !~ '^https?://'", id));
     });
 
-    public Task<Row?> SellerForAction(int id, int viewer, int? transaction = null, int? product = null,
+    public Task<Row?> SellerForAction(int id, int viewer, int? product = null,
         int? review = null, bool qr = false) => As(viewer, db => db.One("""
-        SELECT s.id,s.business_name,t.confirmed_at,t.id AS transaction_id
+        SELECT s.id,s.business_name
         FROM public_seller_profiles s
-        LEFT JOIN confirmed_transactions t ON t.id=$3::int AND t.buyer_id=$2 AND t.seller_id=s.id
-          AND NOT EXISTS(SELECT 1 FROM reviews r WHERE r.transaction_id=t.id)
         WHERE s.id=$1
-          AND ($3 IS NULL OR t.id IS NOT NULL)
-          AND ($4::int IS NULL OR EXISTS(SELECT 1 FROM public_products p WHERE p.id=$4 AND p.seller_id=s.id))
-          AND ($5::int IS NULL OR EXISTS(SELECT 1 FROM public_reviews r WHERE r.id=$5 AND r.seller_id=s.id))
-          AND (NOT $6::boolean OR EXISTS(SELECT 1 FROM qr_codes q WHERE q.seller_id=s.id AND q.image_url !~ '^https?://'))
-        """, id, viewer, transaction, product, review, qr));
+          AND ($3::int IS NULL OR EXISTS(SELECT 1 FROM public_products p WHERE p.id=$3 AND p.seller_id=s.id))
+          AND ($4::int IS NULL OR EXISTS(SELECT 1 FROM public_reviews r WHERE r.id=$4 AND r.seller_id=s.id))
+          AND (NOT $5::boolean OR EXISTS(SELECT 1 FROM qr_codes q WHERE q.seller_id=s.id AND q.image_url !~ '^https?://'))
+        """, id, viewer, product, review, qr));
 
-    public Task<(Row? Product, List<Row> Gallery)> ProductPage(int id, int viewer, CancellationToken cancellationToken) =>
-        Run(viewer, "member", async db =>
+    public Task<ProductDetail?> ProductPage(int id, int viewer, CancellationToken cancellationToken) =>
+        Run<ProductDetail?>(viewer, "member", async db =>
         {
             var product = await db.One("""
                 SELECT item.*, booth.area,booth.start_time,booth.end_time,facebook.url AS facebook,
@@ -155,10 +146,12 @@ public sealed partial class Marketplace
                     SELECT url FROM public_social_links WHERE seller_id=item.seller_id AND platform='facebook' ORDER BY url LIMIT 1
                 ) facebook ON true
                 """, id, viewer);
-            var gallery = product is null ? [] : await db.Query("""
+            if (product is null)
+                return null;
+            var gallery = await db.Query("""
                 SELECT i.id,i.upload_id FROM product_images i WHERE i.product_id=$1 ORDER BY i.id
                 """, id);
-            return (product, gallery);
+            return new ProductDetail(product, gallery, await ReadProductLikes(db, id, viewer), null);
         }, cancellationToken);
 
     public Task Follow(int user, int seller, bool follow) => As(user, async db =>
@@ -171,18 +164,6 @@ public sealed partial class Marketplace
         }
         else
             await db.Execute("DELETE FROM follows WHERE user_id=$1 AND seller_id=$2", user, seller);
-        return true;
-    });
-
-    public Task Review(int user, int seller, int transaction, ReviewForm form) => As(user, async db =>
-    {
-        Need(await Exists(db, "SELECT id FROM active_sellers WHERE id=$1 AND user_id<>$2", seller, user), "Seller is unavailable.");
-        Need(await Exists(db, """
-            INSERT INTO reviews(transaction_id,rating,comment)
-            SELECT id,$4,$5 FROM confirmed_transactions WHERE id=$1 AND buyer_id=$2 AND seller_id=$3
-            ON CONFLICT(transaction_id) DO NOTHING RETURNING id
-            """, transaction, user, seller, form.Rating, Clean(form.Comment)),
-            "Each seller-confirmed purchase can be reviewed once by its buyer.");
         return true;
     });
 

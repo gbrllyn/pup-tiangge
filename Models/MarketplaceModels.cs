@@ -137,12 +137,6 @@ public sealed class ReportForm
     [Required, StringLength(1000)] public string Reason { get; set; } = "";
 }
 
-public sealed class ReviewForm
-{
-    [Range(1, 5)] public int Rating { get; set; }
-    [StringLength(2000)] public string? Comment { get; set; }
-}
-
 public sealed class ReferenceForm
 {
     [Required, StringLength(100)] public string Name { get; set; } = "";
@@ -154,7 +148,7 @@ public sealed class ReferenceForm
 public sealed record SearchPage(BrowseFilter Filter, List<Row> Categories, List<Row> Areas, List<Row> Products,
     List<Row> Sellers, List<Row> Schedules, bool HasMore);
 public sealed record SellerPage(Row Seller, List<Row> Products, List<Row> Schedules, List<Row> Reviews,
-    List<Row> Socials, List<Row> Transactions, bool Following, bool CanFollow, bool HasQr);
+    List<Row> Socials, bool Following, bool CanFollow, bool HasQr);
 public sealed record SellerDashboard(Row? Store, List<Row> Applications, List<Row> Products, List<Row> Schedules, bool Verified, bool HasQr, int ProductCount = 0, int ScheduleCount = 0);
 
 public static class Display
