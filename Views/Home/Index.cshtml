@@ -52,20 +52,10 @@
                         @foreach (var item in Model.Categories) { <option value="@item.Id" selected="@(f.Category == item.Id)">@item["name"]</option> }
                     </select>
                 </label>
-                <label>Selling area
-                    <select name="area">
-                        <option value="">All areas</option>
-                        @foreach (var item in Model.Areas) { <option value="@item.Id" selected="@(f.Area == item.Id)">@item["name"]</option> }
-                    </select>
-                </label>
                 <label>Selling date<input type="date" name="date" value="@f.Date?.ToString("yyyy-MM-dd")"></label>
                 <label>Time<input type="time" name="time" value="@f.Time?.ToString("HH:mm")"></label>
                 <label>Minimum price<input type="number" min="0" step=".01" name="min" value="@f.Min"></label>
                 <label>Maximum price<input type="number" min="0" step=".01" name="max" value="@f.Max"></label>
-                <label>Product availability<select name="availability">
-                    <option value="">Any availability</option>
-                    @foreach (var status in new[] {"available", "unavailable", "out_of_stock"}) { <option value="@status" selected="@(f.Availability == status)">@Display.Label(status)</option> }
-                </select></label>
             </div>
             <footer class="form-actions"><a ui-button="outline" class="secondary-action" asp-route="marketplace" asp-route-tab="@(schedule ? "schedules" : "products")">Reset</a><button ui-button="primary">Show results</button></footer>
         </details>
