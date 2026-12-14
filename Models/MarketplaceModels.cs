@@ -98,12 +98,10 @@ public sealed class ProductForm
 
 public sealed class ScheduleForm
 {
-    [Range(1, int.MaxValue), Display(Name = "Selling area")] public int AreaId { get; set; }
-    [Required, Display(Name = "Selling date")] public DateOnly? SellDate { get; set; }
+    [Display(Name = "Selling date")] public DateOnly? SellDate { get; set; }
     [Required, Display(Name = "Start time")] public TimeOnly? StartTime { get; set; }
     [Required, Display(Name = "End time")] public TimeOnly? EndTime { get; set; }
-    [Required] public string Status { get; set; } = "scheduled";
-    [StringLength(50), Display(Name = "Stall or table")] public string? Stall { get; set; }
+    public string? Status { get; set; }
     [StringLength(100), Display(Name = "Location note")] public string? Location { get; set; }
     [StringLength(2000)] public string? Announcement { get; set; }
     [Display(Name = "Promotional image")] public IFormFile? Image { get; set; }

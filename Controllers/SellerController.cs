@@ -139,11 +139,11 @@ public sealed class SellerController(Marketplace market) : AppController(market)
         if (id > 0 && item is null)
             return NotFound();
         await SetSchedule(item);
-        return View(item is null ? new ScheduleForm { SellDate = Marketplace.CampusToday() } : new ScheduleForm
+        return View(item is null ? new ScheduleForm { SellDate = Marketplace.CampusToday(), Status = "scheduled" } : new ScheduleForm
         {
-            AreaId = item.Int("area_id"), SellDate = DateOnly.Parse(item["sell_date"]),
+            SellDate = DateOnly.Parse(item["sell_date"]),
             StartTime = TimeOnly.Parse(item["start_time"]), EndTime = TimeOnly.Parse(item["end_time"]),
-            Status = item["status"], Stall = item["stall_label"], Location = item["location_note"],
+            Status = item["status"], Location = item["location_note"],
             Announcement = item["announcement_text"], ProductIds = products
         });
     }
@@ -162,15 +162,6 @@ public sealed class SellerController(Marketplace market) : AppController(market)
 
     private async Task SetSchedule(Tiangge.Data.Row? item)
     {
-        var areas = (await Market.Reference()).Areas;
-        if (item is not null && areas.All(a => a.Id != item.Int("area_id")))
-        {
-            areas = [..areas, new Tiangge.Data.Row(new Dictionary<string, string>
-            {
-                ["id"] = item["area_id"], ["name"] = item["area"]
-            })];
-        }
-        ViewData["Areas"] = areas;
         ViewData["Products"] = await Market.ScheduleProductOptions(Viewer);
         ViewData["Item"] = item;
     }

@@ -10,7 +10,7 @@
         <a class="row-title" asp-controller="Home" asp-action="Seller" asp-route-id="@Model["seller_id"]">@Model["business_name"]</a>
         <small><partial name="_Icon" model='"clock"' /> @Display.Time(Model["start_time"]) – @Display.Time(Model["end_time"])</small>
         <small><partial name="_Icon" model='"pin"' /> @Model["area"] @if (Model["stall_label"].Length > 0) { <text> · @Model["stall_label"]</text> }</small>
-        @if (Model["location_note"].Length > 0) { <small>@Model["location_note"]</small> }
+        @if (Model["location_note"].Length > 0 && Model["location_note"] != Model["area"]) { <small>@Model["location_note"]</small> }
         <small class="muted">Updated @Display.Stamp(Model["updated_at"])</small>
         @if (Model["offered"].Length > 0) { <small>Products: @Model["offered"]</small> }
         @if (Model["announcement_text"].Length > 0) { <p>@Model["announcement_text"]</p> }

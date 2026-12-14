@@ -48,8 +48,8 @@ public sealed partial class Marketplace
                 ORDER BY p.created_at DESC,p.id DESC LIMIT $2 OFFSET $3
                 """, q, limit, offset),
             "schedules" => await db.Query("""
-                SELECT sc.id,sc.sell_date,sc.status,s.business_name,a.name AS area FROM schedules sc JOIN seller_profiles s ON s.id=sc.seller_id
-                JOIN selling_areas a ON a.id=sc.area_id WHERE ($1::text IS NULL OR s.business_name ILIKE $1 OR a.name ILIKE $1)
+                SELECT sc.id,sc.sell_date,sc.status,s.business_name,coalesce(a.name,sc.location_note,'Location unspecified') AS area FROM schedules sc JOIN seller_profiles s ON s.id=sc.seller_id
+                LEFT JOIN selling_areas a ON a.id=sc.area_id WHERE ($1::text IS NULL OR s.business_name ILIKE $1 OR a.name ILIKE $1)
                 ORDER BY sc.sell_date DESC,sc.id DESC LIMIT $2 OFFSET $3
                 """, q, limit, offset),
             "logs" => await db.Query("""

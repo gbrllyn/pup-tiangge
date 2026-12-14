@@ -6,11 +6,11 @@ namespace Tiangge.Services;
 public sealed partial class Marketplace
 {
     private const string ScheduleDetails = """
-        SELECT sc.*,s.business_name,a.name AS area,
+        SELECT sc.*,s.business_name,coalesce(a.name,sc.location_note,'Location unspecified') AS area,
           coalesce((SELECT string_agg(p.name, ', ' ORDER BY p.name) FROM schedule_products sp
                     JOIN public_products p ON p.id=sp.product_id WHERE sp.schedule_id=sc.id), '') AS offered
         FROM public_schedules sc JOIN public_seller_profiles s ON s.id=sc.seller_id
-        JOIN selling_areas a ON a.id=sc.area_id
+        LEFT JOIN selling_areas a ON a.id=sc.area_id
         """;
 
     private const string ProductDetails = """
@@ -98,7 +98,7 @@ public sealed partial class Marketplace
                 booth.area AS booth_area,booth.end_time AS booth_end
             FROM public_seller_profiles s JOIN seller_rating_summary r ON r.seller_id=s.id
             LEFT JOIN LATERAL (
-                SELECT a.name AS area,sc.end_time FROM public_schedules sc JOIN selling_areas a ON a.id=sc.area_id
+                SELECT coalesce(a.name,sc.location_note,'Location unspecified') AS area,sc.end_time FROM public_schedules sc LEFT JOIN selling_areas a ON a.id=sc.area_id
                 WHERE sc.seller_id=s.id AND sc.sell_date=CURRENT_DATE AND sc.status='available'
                 ORDER BY sc.start_time,sc.id LIMIT 1
             ) booth ON true WHERE s.id=$1
@@ -137,8 +137,8 @@ public sealed partial class Marketplace
                  WHERE p.id=$1
                 ) item
                 LEFT JOIN LATERAL (
-                    SELECT a.name AS area,sc.start_time,sc.end_time
-                    FROM public_schedules sc JOIN selling_areas a ON a.id=sc.area_id
+                    SELECT coalesce(a.name,sc.location_note,'Location unspecified') AS area,sc.start_time,sc.end_time
+                    FROM public_schedules sc LEFT JOIN selling_areas a ON a.id=sc.area_id
                     WHERE sc.seller_id=item.seller_id AND sc.sell_date=CURRENT_DATE AND sc.status='available'
                     ORDER BY sc.start_time,sc.id LIMIT 1
                 ) booth ON true

@@ -1,0 +1,1 @@
+ALTER TABLE schedules ALTER COLUMN area_id DROP NOT NULL;

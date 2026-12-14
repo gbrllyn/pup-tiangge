@@ -186,7 +186,7 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
                 SELECT sc.id, f.user_id, sc.sell_date, s.business_name, a.name AS area
                 FROM public_schedules sc JOIN public_seller_profiles s ON s.id=sc.seller_id
                 JOIN follows f ON f.seller_id=s.id JOIN users u ON u.id=f.user_id
-                JOIN selling_areas a ON a.id=sc.area_id
+                LEFT JOIN selling_areas a ON a.id=sc.area_id
                 WHERE sc.sell_date=CURRENT_DATE AND sc.end_time>LOCALTIME
                   AND sc.status IN ('scheduled','available','temporarily_unavailable')
                   AND u.status='active' AND u.notify_schedule_reminders
@@ -199,7 +199,7 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
                 RETURNING schedule_id,user_id,sell_date
             ), written AS (
                 INSERT INTO notifications(user_id,type,message)
-                SELECT due.user_id,'schedule_reminder',due.business_name||' is scheduled today at '||due.area||'.'
+                SELECT due.user_id,'schedule_reminder',due.business_name||' is scheduled today'||coalesce(' at '||due.area,'')||'.'
                 FROM due JOIN added ON added.schedule_id=due.id AND added.user_id=due.user_id AND added.sell_date=due.sell_date
                 RETURNING id
             )

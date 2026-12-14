@@ -48,8 +48,8 @@ public sealed partial class Marketplace
         }
 
         const string scheduleQuery = """
-            SELECT s.id,s.sell_date,s.start_time,s.end_time,s.status,s.stall_label,s.updated_at,a.name AS area
-            FROM schedules s JOIN selling_areas a ON a.id=s.area_id
+            SELECT s.id,s.sell_date,s.start_time,s.end_time,s.status,s.stall_label,s.updated_at,coalesce(a.name,s.location_note,'Location unspecified') AS area
+            FROM schedules s LEFT JOIN selling_areas a ON a.id=s.area_id
             """;
         if (inventory == "schedules" && paging is not null)
         {
@@ -269,8 +269,8 @@ public sealed partial class Marketplace
     public Task<(Row? Item, int[] Products)> OwnSchedule(int user, int id) => As(user, async db =>
     {
         var item = await db.One("""
-            SELECT sc.*,a.name AS area FROM schedules sc JOIN seller_profiles s ON s.id=sc.seller_id
-            JOIN selling_areas a ON a.id=sc.area_id WHERE s.user_id=$1 AND sc.id=$2
+            SELECT sc.* FROM schedules sc JOIN seller_profiles s ON s.id=sc.seller_id
+            WHERE s.user_id=$1 AND sc.id=$2
             """, user, id);
         return (item, item is null ? [] : (await db.Query(
             "SELECT product_id AS id FROM schedule_products WHERE schedule_id=$1", id)).Select(x => x.Id).ToArray());
@@ -282,13 +282,12 @@ public sealed partial class Marketplace
         var update = id > 0;
         var previous = update ? Required(await db.One("SELECT * FROM schedules WHERE id=$1 AND seller_id=$2 FOR UPDATE", id, seller),
             "This schedule is unavailable.") : null;
-        Need(form.SellDate.HasValue && (form.SellDate >= CampusToday() ||
-            (update && ParseDate(previous?["sell_date"]) == form.SellDate)),
-            "Choose today or a future selling date.");
+        var originalDate = ParseDate(previous?["sell_date"]);
+        var date = form.SellDate ?? originalDate ?? CampusToday();
+        var status = Clean(form.Status) ?? previous?["status"] ?? "scheduled";
+        Need(date >= CampusToday() || date == originalDate, "Choose today or a future selling date.");
         Need(form.StartTime.HasValue && form.EndTime.HasValue && form.EndTime > form.StartTime, "End time must be after start time.");
-        Need(ScheduleStatus.Contains(form.Status), "Choose a valid status.");
-        Need(await Exists(db, "SELECT id FROM selling_areas WHERE id=$1 AND (is_active OR id=$2)", form.AreaId,
-            previous?.Int("area_id")), "Choose an active selling area.");
+        Need(ScheduleStatus.Contains(status), "Choose a valid status.");
         var selected = form.ProductIds.Distinct().ToArray();
         Need(selected.Length <= 100, "Choose up to 100 products for a schedule.");
         if (selected.Length > 0)
@@ -300,25 +299,25 @@ public sealed partial class Marketplace
         }
         var previousImage = previous?["promo_image_url"];
         var imageId = await SaveUpload(db, user, "image", image) ?? (form.RemoveImage ? null : previousImage);
-        object?[] data = [seller, form.AreaId, form.SellDate, form.StartTime, form.EndTime, form.Status,
-            Clean(form.Stall), Clean(form.Location), Clean(form.Announcement), imageId];
+        object?[] data = [seller, date, form.StartTime, form.EndTime, status,
+            Clean(form.Location), Clean(form.Announcement), imageId];
         if (update)
         {
             await db.Execute("""
-                UPDATE schedules SET area_id=$2,sell_date=$3,start_time=$4,end_time=$5,status=$6::schedule_status,
-                  stall_label=$7,location_note=$8,announcement_text=$9,promo_image_url=$10
-                WHERE seller_id=$1 AND id=$11
+                UPDATE schedules SET sell_date=$2,start_time=$3,end_time=$4,status=$5::schedule_status,
+                  location_note=$6,announcement_text=$7,promo_image_url=$8
+                WHERE seller_id=$1 AND id=$9
                 """, [..data, id]);
             await db.Execute("DELETE FROM schedule_products WHERE schedule_id=$1", id);
             await NotifyFollowers(db, seller, "schedule_changed",
-                form.Status == "cancelled" ? "A seller you follow cancelled a selling schedule." : "A seller you follow updated a selling schedule.", true);
+                status == "cancelled" ? "A seller you follow cancelled a selling schedule." : "A seller you follow updated a selling schedule.", true);
         }
         else
         {
             id = (await db.One("""
-                INSERT INTO schedules(seller_id,area_id,sell_date,start_time,end_time,status,stall_label,
+                INSERT INTO schedules(seller_id,sell_date,start_time,end_time,status,
                     location_note,announcement_text,promo_image_url)
-                VALUES($1,$2,$3,$4,$5,$6::schedule_status,$7,$8,$9,$10) RETURNING id
+                VALUES($1,$2,$3,$4,$5::schedule_status,$6,$7,$8) RETURNING id
                 """, data))!.Id;
             if (Clean(form.Announcement) is { } announcement)
                 await NotifyFollowers(db, seller, "announcement", "New booth announcement: " + announcement, false);

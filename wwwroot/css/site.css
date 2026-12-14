@@ -363,6 +363,7 @@ fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .history-row { border-top: 1px solid var(--line); padding-block: 8px; }
 .admin-hero { border-radius: var(--radius); padding: 15px; color: white; background: var(--header-gradient); }
 .admin-hero h2 { color: white; }
+.required-mark { color: #c1121f; }
 .danger-zone { margin-top: 15px; color: #a22129; }
 .pagination { justify-content: space-between; }
 .welcome-menu { position: relative; z-index: 2; }

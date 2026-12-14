@@ -26,7 +26,7 @@
             @if (next is not null)
             {
                 <div class="card seller-row"><span class="icon-tile"><partial name="_Icon" model='"calendar"' /></span>
-                    <div class="row-body"><strong>@next["area"] · @next["stall_label"]</strong><small>@Display.Time(next["start_time"]) – @Display.Time(next["end_time"])</small></div>
+                    <div class="row-body"><strong>@next["area"] @if (next["stall_label"].Length > 0) { <text>· @next["stall_label"]</text> }</strong><small>@Display.Time(next["start_time"]) – @Display.Time(next["end_time"])</small></div>
                     <partial name="_Status" model='next["status"]' />
                 </div>
             }
