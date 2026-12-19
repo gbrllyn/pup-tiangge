@@ -27,7 +27,7 @@
                 @if (Model["offered"].Length > 0) { <small>Products: @Model["offered"]</small> }
                 <small>Updated @Display.Stamp(Model["updated_at"])</small>
             }
-            @if (Model["announcement_text"].Length > 0) { <small class="@(compact ? "schedule-preview" : null)">@Model["announcement_text"]</small> }
+            @if (Model["announcement_text"].Length > 0) { <small>@Model["announcement_text"]</small> }
         </div>
         @if (Model["status"] == "scheduled")
         {
