@@ -68,7 +68,8 @@ tomorrow = today + dt.timedelta(days=1)
 result = seller.post(path, dict(schedule, SellDate=tomorrow.isoformat()), contains="Schedule published")[0]
 edit = max(re.findall(r'href="(/Seller/Schedule/\d+)">Lagoon', result), key=lambda url: int(url.split("/")[-1]))
 home = "/Home/BrowseResults"
-assert note in guest.get(home)
+future = guest.get(home)
+assert note in future and "Upcoming" in future.split(note, 1)[1].split("</a>", 1)[0]
 assert note in guest.get("/marketplace?full=true")
 schedule["SellDate"] = today.isoformat()
 assert note in guest.get("/marketplace?full=true&tab=schedules")
@@ -80,7 +81,9 @@ for status in ("available", "scheduled", "finished", "cancelled"):
         card = html_body.split(note)[0].rsplit('<a class="product-card card schedule-card"', 1)
         assert len(card) == 2 and 'class="product-picture"' in card[1]
         assert '/Home/Seller/3#schedule' in card[1] and 'class="price"' in card[1]
-    assert ("Selling today" in guest.get("/Home/Seller/3")) == (already_available or status == "available")
+        badge = html_body.split(note, 1)[1].split("</a>", 1)[0]
+        assert ("Selling today!" if status == "scheduled" else "Available") in badge
+    assert ("Selling today" in guest.get("/Home/Seller/3").split('<section id="schedule">')[0]) == (already_available or status == "available")
     assert ("Selling today" in guest.get("/marketplace?full=true&tab=sellers&q=Nilo")) == (already_available or status == "available")
 print("Automatic Lagoon location and Home schedules passed")
 

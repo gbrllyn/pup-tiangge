@@ -29,6 +29,14 @@
             }
             @if (Model["announcement_text"].Length > 0) { <small class="@(compact ? "schedule-preview" : null)">@Model["announcement_text"]</small> }
         </div>
-        <partial name="_Status" model='Model["status"]' />
+        @if (Model["status"] == "scheduled")
+        {
+            var today = DateOnly.TryParse(Model["sell_date"], out var date) && date == Marketplace.CampusToday();
+            <span class="badge blue"><partial name="_Icon" model='"clock"' /> @(today ? "Selling today!" : "Upcoming")</span>
+        }
+        else
+        {
+            <partial name="_Status" model='Model["status"]' />
+        }
     </div>
 </a>
