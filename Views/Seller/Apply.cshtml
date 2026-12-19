@@ -23,8 +23,8 @@
     }
     <section class="form-stack wizard-step" data-step="1">
         <h2>Upload your permit</h2>
-        <label class="upload" asp-for="Permit"><partial name="_Icon" model='"upload"' /><strong>Upload a campus selling permit</strong><small>PDF, PNG, JPEG, or WebP up to 5 MB</small>
-            <input asp-for="Permit" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp">
+        <label class="upload" asp-for="Permit"><partial name="_Icon" model='"upload"' /><strong>Upload a campus selling permit</strong><small>PDF, JPG, or PNG up to 5 MB</small>
+            <input asp-for="Permit" type="file" data-max-mb="5" accept=".pdf,.jpg,.jpeg,.png">
         </label>
         @if (Guid.TryParse(application?["file_url"], out _)) { <p><a asp-controller="Media" asp-action="Permit" asp-route-id="@application?["permit_id"]">Download current upload</a></p> }
         <label asp-for="PermitNumber"></label><input asp-for="PermitNumber">

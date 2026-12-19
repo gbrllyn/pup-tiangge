@@ -136,9 +136,11 @@ public sealed class AdminController(Marketplace market) : AppController(market)
     }
 
     [HttpPost]
+    [QrUploadLimit]
     public async Task<IActionResult> Qr(int id, IFormFile? image, bool remove) => await BackWithResult(async () =>
     {
-        var upload = remove ? null : await Marketplace.ValidateUpload(image, HttpContext.RequestAborted) ?? throw new RuleException("Choose a QR image to upload.");
+        var upload = remove ? null : await Marketplace.ValidateUpload(image, HttpContext.RequestAborted, qr: true)
+            ?? throw new RuleException(Marketplace.QrError);
         await Market.AdminQr(Viewer, id, upload);
     }, "Payment QR updated.", nameof(List), new { section = "sellers" });
 }

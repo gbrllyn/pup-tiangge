@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tiangge.Models;
@@ -55,7 +54,7 @@ public sealed partial class HomeController(Marketplace market) : AppController(m
     }
 
     [HttpGet]
-    [OutputCache(PolicyName = "MarketplaceResults")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> BrowseResults(BrowseFilter filter, CancellationToken cancellationToken) =>
         PrepareBrowseFilter(ref filter)
             ? PartialView("_BrowseResults", await Market.Browse(filter, cancellationToken))

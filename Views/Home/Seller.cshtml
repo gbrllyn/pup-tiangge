@@ -78,10 +78,18 @@
         @foreach (var review in Model.Reviews)
         {
             <article class="card padded">
+                <strong>@review["reviewer"]</strong>
                 <strong class="star">★ @review["rating"] / 5</strong>
                 <small class="muted">@Display.Stamp(review["created_at"])</small>
                 @if (review["comment"].Length > 0) { <p>@review["comment"]</p> }
-                <a class="minor" asp-action="Report" asp-route-id="@seller.Id" asp-route-reviewId="@review.Id">Report review</a>
+                @if (review["product_id"].Length > 0)
+                {
+                    <a class="minor" asp-action="Product" asp-route-id='@review["product_id"]' asp-route-showReviews="true" asp-fragment="reviews">View product reviews</a>
+                }
+                else
+                {
+                    <a class="minor" asp-action="Report" asp-route-id="@seller.Id" asp-route-reviewId="@review.Id">Report review</a>
+                }
             </article>
         }
     </div>

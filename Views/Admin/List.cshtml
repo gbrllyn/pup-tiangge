@@ -96,7 +96,7 @@
         <article class="card padded form-stack">
             <strong>@row["business_name"]</strong><small>@row["email"]</small>
             <form asp-action="Qr" asp-route-id="@row.Id" method="post" enctype="multipart/form-data" class="actions">
-                <label>Payment QR image <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp"></label>
+                <label>Payment QR image <input type="file" name="image" data-max-mb="2" data-qr-error="@Marketplace.QrError" accept=".png,.jpg,.jpeg"></label>
                 <button ui-button="soft" class="small">Replace QR</button><button ui-button="outline" class="small" name="remove" value="true" data-confirm="Remove this seller’s QR code?">Remove QR</button>
             </form>
         </article>

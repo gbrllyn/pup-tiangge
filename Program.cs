@@ -41,15 +41,13 @@ builder.Services.AddMemoryCache();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
-builder.Services.AddOutputCache(options => options.AddPolicy("MarketplaceResults", policy =>
-    policy.Expire(TimeSpan.FromSeconds(30)).SetVaryByQuery("*")));
 builder.Services.AddSingleton<PasswordHasher<string>>();
 builder.Services.AddScoped<Marketplace>();
 builder.Services.AddSingleton<NotificationQueue>();
 builder.Services.AddHostedService<NotificationWorker>();
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 12 * 1024 * 1024);
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
-    options.MultipartBodyLengthLimit = 5 * 1024 * 1024);
+    options.MultipartBodyLengthLimit = 8 * 1024 * 1024);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "Tiangge.Session";
@@ -117,7 +115,6 @@ app.Use(async (context, next) =>
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseOutputCache();
 app.MapHealthChecks("/health").ShortCircuit();
 app.MapControllerRoute("welcome", "", new { controller = "Home", action = "Welcome" });
 app.MapControllerRoute("marketplace", "marketplace", new { controller = "Home", action = "Index" });

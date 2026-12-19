@@ -11,15 +11,22 @@ public sealed class SellerController(Marketplace market) : AppController(market)
     private const string Member = "buyer,seller";
 
     [Authorize(Roles = Member)]
-    public async Task<IActionResult> Index(int page = 1, int pageSize = 25)
+    public Task<IActionResult> Index(int page = 1, int pageSize = 25) =>
+        User.IsInRole("seller") ? Overview(page, pageSize) :
+            Task.FromResult<IActionResult>(RedirectToAction(nameof(Application), new { page, pageSize }));
+
+    [Authorize(Roles = "buyer")]
+    public Task<IActionResult> Application(int page = 1, int pageSize = 25) => Overview(page, pageSize);
+
+    private async Task<IActionResult> Overview(int page, int pageSize)
     {
         var paging = new ListPage(page, pageSize);
-        var dashboard = await Market.Dashboard(Viewer, history: paging);
+        var dashboard = await Market.Dashboard(Viewer, history: paging, storeOnly: !User.IsInRole("seller"));
         ViewData["LatestApplication"] = paging.Page == 1
             ? dashboard.Applications.FirstOrDefault()
             : (await Market.Dashboard(Viewer, history: new ListPage(1, 1), storeOnly: true)).Applications.FirstOrDefault();
         ViewData["Pager"] = new SectionPager(paging.WithMore(dashboard.Applications.Count));
-        return View(dashboard with { Applications = dashboard.Applications.Take(paging.Size).ToList() });
+        return View(nameof(Index), dashboard with { Applications = dashboard.Applications.Take(paging.Size).ToList() });
     }
 
     [Authorize(Roles = Member), HttpGet]
@@ -143,6 +150,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
         {
             SellDate = DateOnly.Parse(item["sell_date"]),
             StartTime = TimeOnly.Parse(item["start_time"]), EndTime = TimeOnly.Parse(item["end_time"]),
+            AreaId = int.TryParse(item["area_id"], out var area) ? area : null,
             Status = item["status"], Location = item["location_note"],
             Announcement = item["announcement_text"], ProductIds = products
         });
@@ -162,6 +170,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
 
     private async Task SetSchedule(Tiangge.Data.Row? item)
     {
+        ViewData["Areas"] = (await Market.Reference(HttpContext.RequestAborted)).Areas;
         ViewData["Products"] = await Market.ScheduleProductOptions(Viewer);
         ViewData["Item"] = item;
     }
@@ -192,9 +201,13 @@ public sealed class SellerController(Marketplace market) : AppController(market)
     }
 
     [Authorize(Roles = "seller"), HttpPost]
-    public async Task<IActionResult> Qr(IFormFile? image, bool remove) => await BackWithResult(async () =>
+    [QrUploadLimit]
+    public async Task<IActionResult> Qr(IFormFile? image, bool remove, bool confirmed) => await BackWithResult(async () =>
     {
-        var upload = remove ? null : await Marketplace.ValidateUpload(image, HttpContext.RequestAborted) ?? throw new RuleException("Choose a QR image to upload.");
+        if (!remove && !confirmed)
+            throw new RuleException("Please confirm that this QR code is yours.");
+        var upload = remove ? null : await Marketplace.ValidateUpload(image, HttpContext.RequestAborted, qr: true)
+            ?? throw new RuleException(Marketplace.QrError);
         await Market.SaveQr(Viewer, upload);
     }, remove ? "Payment QR removed." : "Payment QR saved.", nameof(Store));
 }

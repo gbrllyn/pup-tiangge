@@ -287,6 +287,8 @@ public sealed partial class Marketplace
         var status = Clean(form.Status) ?? previous?["status"] ?? "scheduled";
         Need(date >= CampusToday() || date == originalDate, "Choose today or a future selling date.");
         Need(form.StartTime.HasValue && form.EndTime.HasValue && form.EndTime > form.StartTime, "End time must be after start time.");
+        Need(form.AreaId.HasValue && await Exists(db, "SELECT id FROM selling_areas WHERE id=$1 AND is_active", form.AreaId.Value),
+            "Choose an active selling area.");
         Need(ScheduleStatus.Contains(status), "Choose a valid status.");
         var selected = form.ProductIds.Distinct().ToArray();
         Need(selected.Length <= 100, "Choose up to 100 products for a schedule.");
@@ -300,13 +302,13 @@ public sealed partial class Marketplace
         var previousImage = previous?["promo_image_url"];
         var imageId = await SaveUpload(db, user, "image", image) ?? (form.RemoveImage ? null : previousImage);
         object?[] data = [seller, date, form.StartTime, form.EndTime, status,
-            Clean(form.Location), Clean(form.Announcement), imageId];
+            Clean(form.Location), Clean(form.Announcement), imageId, form.AreaId];
         if (update)
         {
             await db.Execute("""
                 UPDATE schedules SET sell_date=$2,start_time=$3,end_time=$4,status=$5::schedule_status,
-                  location_note=$6,announcement_text=$7,promo_image_url=$8
-                WHERE seller_id=$1 AND id=$9
+                  location_note=$6,announcement_text=$7,promo_image_url=$8,area_id=$9
+                WHERE seller_id=$1 AND id=$10
                 """, [..data, id]);
             await db.Execute("DELETE FROM schedule_products WHERE schedule_id=$1", id);
             await NotifyFollowers(db, seller, "schedule_changed",
@@ -316,8 +318,8 @@ public sealed partial class Marketplace
         {
             id = (await db.One("""
                 INSERT INTO schedules(seller_id,sell_date,start_time,end_time,status,
-                    location_note,announcement_text,promo_image_url)
-                VALUES($1,$2,$3,$4,$5::schedule_status,$6,$7,$8) RETURNING id
+                    location_note,announcement_text,promo_image_url,area_id)
+                VALUES($1,$2,$3,$4,$5::schedule_status,$6,$7,$8,$9) RETURNING id
                 """, data))!.Id;
             if (Clean(form.Announcement) is { } announcement)
                 await NotifyFollowers(db, seller, "announcement", "New booth announcement: " + announcement, false);

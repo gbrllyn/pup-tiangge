@@ -1,0 +1,21 @@
+TC ID	Result	Actual result / notes	Bug ID (if any)
+A-17	Pass	Expired Ria's permit yesterday with a renewal pending. Product and schedule submissions showed the valid-permit error and saved nothing. The profile and product returned 404, repeat search hid the item and public schedules were empty. Admin approval restored the item and search result. Pending and rejected applicants received 403 on both writes.	QA-01
+D-07	Pass	After a valid QR upload, a PDF and PNGs of about 3, 9 and 13 MiB and exactly 2 MiB each returned to Store with HTTP 200 and “Please upload a JPG or PNG image under 2 MB.” The saved QR stayed unchanged.	QA-02
+E-04	Pass	Saved ratings 1 through 5 with and without feedback. A 2 alongside two existing 5s changed the seller from 5.0 (2 reviews) to 4.0 (3). Edits recalculated the average. Ratings 0 and 6 were refused.	QA-03
+E-05	Pass	Bea, a signed-in buyer with no purchase history, published a review immediately. A guest could read it.
+E-06	Pass	A duplicate submission said “You already reviewed this product” and preserved the original. Editing worked. The same buyer reviewed another product from the same seller.
+E-07	Pass	Feedback without stars showed “Choose a star rating.” No row was saved.
+E-08	Pass	A seller's direct submission on their own product saved nothing and showed “You can review other sellers' products.”	QA-04
+E-09	Pass	A rating without text marked Remain anonymous appeared as Anonymous on the public product and seller pages.
+E-10	Pass	Blank reasons on both seller and listing reports showed “The Reason field is required.” No report was inserted. Valid reports saved and showed “Report submitted for review.”
+E-11	Pass	Admin resolved the seller report and dismissed the listing report. Statuses became resolved and dismissed. The log recorded resolve_report and dismiss_report against the corresponding IDs.
+E-12	Pass	Hiding Siopao Asado removed it from repeat search and the profile. Its URL returned 404. Hiding a reported historical review removed it publicly. Remove review deleted a product review and recalculated the average.	QA-01
+E-13	Pass	Suspending Lea changed her status to suspended, recorded suspend_user with the admin and user IDs, and refused correct credentials.
+E-14	Pass	Marvin followed Paolo. Editing a published booth schedule delivered “A seller you follow updated a selling schedule.” to Marvin's in-app notifications.
+P-01	Pass	/Seller redirected the buyer to /Seller/Application (“My application”). /Seller/Products ended at /Account/Denied with 403.	QA-05
+P-02	Pass	Buyer opening /Admin reached /Account/Denied with HTTP 403.
+P-03	Pass	Verified seller opening /Admin reached /Account/Denied with HTTP 403.
+P-04	Pass	Both /Seller and /Admin redirected guests to /Account/Login.
+P-05	Pass	Public seller and product reviews showed Bea L. or Anonymous. No seeded account emails, permit numbers, permit file URLs or password hashes appeared. Guest permit access redirected to login.	QA-06
+P-06	Pass	Suspended Gino's correct credentials left him on login with “Check your email and password and try again.”
+P-07	Pass	After the admin reset Marvin's password, his existing session redirected to login on the next account request. The old password failed and the new one worked.

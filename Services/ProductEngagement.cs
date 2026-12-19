@@ -75,7 +75,7 @@ public sealed partial class Marketplace
         var rows = await db.Query("""
             SELECT r.id,r.rating,r.comment,r.is_anonymous,r.user_id=$2 AS is_viewer,
                    extract(epoch FROM r.created_at) AS created_epoch,
-                   CASE WHEN r.is_anonymous THEN 'Anonymous' ELSE concat_ws(' ',u.first_name,u.last_name) END AS reviewer
+                   public_reviewer_name(r.is_anonymous,u.first_name,u.last_name) AS reviewer
             FROM product_reviews r JOIN users u ON u.id=r.user_id
             WHERE r.product_id=$1
             ORDER BY r.created_at DESC,r.id DESC LIMIT $3 OFFSET $4

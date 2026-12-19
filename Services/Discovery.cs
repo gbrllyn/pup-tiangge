@@ -5,6 +5,9 @@ namespace Tiangge.Services;
 
 public sealed partial class Marketplace
 {
+    // public_schedules includes only active, verified sellers. Database.Run sets Asia/Manila.
+    private const string SellingToday = "sc.sell_date=CURRENT_DATE AND sc.status='available'";
+
     private const string ScheduleDetails = """
         SELECT sc.*,s.business_name,coalesce(a.name,sc.location_note,'Location unspecified') AS area,
           coalesce((SELECT string_agg(p.name, ', ' ORDER BY p.name) FROM schedule_products sp
@@ -44,8 +47,9 @@ public sealed partial class Marketplace
             ORDER BY p.created_at DESC,p.id DESC LIMIT $9 OFFSET $10
             """, Pattern(keyword), f.Category, f.Min, f.Max, Clean(f.Availability), f.Area, f.Date, f.Time,
                 f.Home ? limit : limit + 1, offset);
-            var sellers = f.Tab is "products" or "schedules" ? [] : await db.Query("""
-            SELECT s.id,s.business_name,s.description,s.avatar_url,c.name AS category,c.icon,r.average_rating,r.review_count
+            var sellers = f.Tab is "products" or "schedules" ? [] : await db.Query($"""
+            SELECT s.id,s.business_name,s.description,s.avatar_url,c.name AS category,c.icon,r.average_rating,r.review_count,
+                EXISTS(SELECT 1 FROM public_schedules sc WHERE sc.seller_id=s.id AND {SellingToday}) AS selling_today
             FROM public_seller_profiles s LEFT JOIN categories c ON c.id=s.primary_category_id
             JOIN seller_rating_summary r ON r.seller_id=s.id
             WHERE (($1::text IS NULL AND $2::int IS NULL AND $3::numeric IS NULL AND $4::numeric IS NULL AND $5::text IS NULL)
@@ -63,11 +67,10 @@ public sealed partial class Marketplace
             ORDER BY s.business_name,s.id LIMIT $9 OFFSET $10
             """, Pattern(keyword), f.Category, f.Min, f.Max, Clean(f.Availability), f.Area, f.Date, f.Time,
                 f.Home ? limit : limit + 1, offset);
-            var schedules = f.Tab is "products" or "sellers" ? [] : await db.Query(ScheduleDetails + """
+            var schedules = f.Tab is "products" or "sellers" ? [] : await db.Query(ScheduleDetails + $"""
 
             WHERE sc.sell_date >= CURRENT_DATE AND ($4::date IS NULL OR sc.sell_date=$4)
-              AND (NOT $11::boolean OR (sc.sell_date=CURRENT_DATE AND lower(a.name)='lagoon'
-                AND sc.status IN ('available','scheduled','temporarily_unavailable')))
+              AND (NOT $11::boolean OR ({SellingToday}))
               AND ($3::int IS NULL OR sc.area_id=$3)
               AND ($5::time IS NULL OR ($5>=sc.start_time AND $5<sc.end_time))
               AND (($1::text IS NULL AND $2::int IS NULL AND $6::numeric IS NULL AND $7::numeric IS NULL AND $8::text IS NULL)
@@ -93,13 +96,13 @@ public sealed partial class Marketplace
 
     public Task<SellerPage?> PublicSeller(int id, int viewer, ListPage products, ListPage schedules, ListPage reviews) => As(viewer, async db =>
     {
-        var seller = await db.One("""
+        var seller = await db.One($"""
             SELECT s.id,s.business_name,s.description,s.contact_info,s.avatar_url,s.cover_url,r.average_rating,r.review_count,
                 booth.area AS booth_area,booth.end_time AS booth_end
             FROM public_seller_profiles s JOIN seller_rating_summary r ON r.seller_id=s.id
             LEFT JOIN LATERAL (
                 SELECT coalesce(a.name,sc.location_note,'Location unspecified') AS area,sc.end_time FROM public_schedules sc LEFT JOIN selling_areas a ON a.id=sc.area_id
-                WHERE sc.seller_id=s.id AND sc.sell_date=CURRENT_DATE AND sc.status='available'
+                WHERE sc.seller_id=s.id AND {SellingToday}
                 ORDER BY sc.start_time,sc.id LIMIT 1
             ) booth ON true WHERE s.id=$1
             """, id);
@@ -109,7 +112,10 @@ public sealed partial class Marketplace
         return new SellerPage(seller,
             await db.Query(ProductDetails + " WHERE p.seller_id=$1 ORDER BY p.created_at DESC,p.id DESC LIMIT $2 OFFSET $3", id, products.Limit, products.Offset),
             await db.Query(ScheduleDetails + " WHERE sc.seller_id=$1 AND sc.sell_date>=CURRENT_DATE ORDER BY sc.sell_date,sc.start_time,sc.id LIMIT $2 OFFSET $3", id, schedules.Limit, schedules.Offset),
-            await db.Query("SELECT id,rating,comment,created_at FROM public_reviews WHERE seller_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3", id, reviews.Limit, reviews.Offset),
+            await db.Query("""
+                SELECT id,rating,comment,created_at,product_id,reviewer FROM public_seller_feedback
+                WHERE seller_id=$1 ORDER BY created_at DESC,id DESC,product_id LIMIT $2 OFFSET $3
+                """, id, reviews.Limit, reviews.Offset),
             await db.Query("SELECT platform,url FROM public_social_links WHERE seller_id=$1 ORDER BY platform", id),
             canFollow && await Exists(db, "SELECT id FROM follows WHERE seller_id=$1 AND user_id=$2", id, viewer),
             canFollow,
@@ -118,13 +124,14 @@ public sealed partial class Marketplace
 
     public Task<Row?> SellerForAction(int id, int viewer, int? product = null,
         int? review = null, bool qr = false) => As(viewer, db => db.One("""
-        SELECT s.id,s.business_name
+        SELECT s.id,s.business_name,($4::boolean AND EXISTS(
+            SELECT 1 FROM qr_codes q JOIN uploads u ON u.id::text=q.image_url AND u.kind='qr'
+            WHERE q.seller_id=s.id)) AS has_qr
         FROM public_seller_profiles s
         WHERE s.id=$1
-          AND ($3::int IS NULL OR EXISTS(SELECT 1 FROM public_products p WHERE p.id=$3 AND p.seller_id=s.id))
-          AND ($4::int IS NULL OR EXISTS(SELECT 1 FROM public_reviews r WHERE r.id=$4 AND r.seller_id=s.id))
-          AND (NOT $5::boolean OR EXISTS(SELECT 1 FROM qr_codes q WHERE q.seller_id=s.id AND q.image_url !~ '^https?://'))
-        """, id, viewer, product, review, qr));
+          AND ($2::int IS NULL OR EXISTS(SELECT 1 FROM public_products p WHERE p.id=$2 AND p.seller_id=s.id))
+          AND ($3::int IS NULL OR EXISTS(SELECT 1 FROM public_reviews r WHERE r.id=$3 AND r.seller_id=s.id))
+        """, id, product, review, qr));
 
     public Task<ProductDetail?> ProductPage(int id, int viewer, CancellationToken cancellationToken) =>
         Run<ProductDetail?>(viewer, "member", async db =>
@@ -133,13 +140,13 @@ public sealed partial class Marketplace
                 SELECT item.*, booth.area,booth.start_time,booth.end_time,facebook.url AS facebook,
                     ($2::int>0 AND EXISTS(SELECT 1 FROM qr_codes WHERE seller_id=item.seller_id AND image_url !~ '^https?://')) AS has_qr
                 FROM (
-                """ + ProductDetails + """
+                """ + ProductDetails + $"""
                  WHERE p.id=$1
                 ) item
                 LEFT JOIN LATERAL (
                     SELECT coalesce(a.name,sc.location_note,'Location unspecified') AS area,sc.start_time,sc.end_time
                     FROM public_schedules sc LEFT JOIN selling_areas a ON a.id=sc.area_id
-                    WHERE sc.seller_id=item.seller_id AND sc.sell_date=CURRENT_DATE AND sc.status='available'
+                    WHERE sc.seller_id=item.seller_id AND {SellingToday}
                     ORDER BY sc.start_time,sc.id LIMIT 1
                 ) booth ON true
                 LEFT JOIN LATERAL (

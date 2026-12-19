@@ -4,12 +4,23 @@ namespace Tiangge.Services;
 
 public sealed partial class Marketplace
 {
-    public static async Task<Upload?> ValidateUpload(IFormFile? file, CancellationToken cancellationToken, bool permit = false)
+    public const string QrError = "Please upload a JPG or PNG image under 2 MB.";
+
+    public const int QrLimit = 2 * 1024 * 1024;
+
+    public static async Task<Upload?> ValidateUpload(IFormFile? file, CancellationToken cancellationToken,
+        bool permit = false, bool qr = false)
     {
         if (file is null)
             return null;
-        var limit = permit ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
-        Need(file.Length > 0 && file.Length <= limit, permit ? "Upload a file up to 5 MB." : "Upload an image up to 2 MB.");
+        if (qr)
+            Need(file.Length is > 0 and < QrLimit, QrError);
+        else
+        {
+            var limit = permit ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
+            Need(file.Length > 0, "Choose a non-empty file.");
+            Need(file.Length <= limit, $"File is too large. Maximum size is {(permit ? 5 : 2)} MB.");
+        }
         await using var stream = file.OpenReadStream();
         var bytes = new byte[16];
         var bytesRead = await stream.ReadAtLeastAsync(bytes, bytes.Length, false, cancellationToken);
@@ -18,12 +29,14 @@ public sealed partial class Marketplace
         {
             ".png" when bytes.AsSpan(0, bytesRead).StartsWith(new byte[] { 137,80,78,71,13,10,26,10 }) => "image/png",
             ".jpg" or ".jpeg" when bytes.AsSpan(0, bytesRead).StartsWith(new byte[] { 255,216,255 }) => "image/jpeg",
-            ".webp" when bytesRead >= 16 && bytes.AsSpan(0, bytesRead).StartsWith("RIFF"u8) &&
+            ".webp" when !permit && bytesRead >= 16 && bytes.AsSpan(0, bytesRead).StartsWith("RIFF"u8) &&
                 bytes.AsSpan(8).StartsWith("WEBP"u8) => "image/webp",
             ".pdf" when permit && bytes.AsSpan(0, bytesRead).StartsWith("%PDF-"u8) => "application/pdf",
             _ => null
         };
-        Need(type is not null, permit ? "Choose a PDF, PNG, JPEG, or WebP file." : "Choose a PNG, JPEG, or WebP image.");
+        if (qr)
+            Need(type is "image/jpeg" or "image/png", QrError);
+        Need(type is not null, permit ? "Choose a PDF, JPG, or PNG file." : "Choose a PNG, JPEG, or WebP image.");
         return new Upload(type!, file);
     }
 

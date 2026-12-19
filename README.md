@@ -97,7 +97,7 @@ On **Log in**, Google One Tap can automatically sign in eligible returning users
 
 ## Workflow notes
 
-- Guests can browse. Buyers and sellers use email accounts. A seller confirms a purchase using the buyer’s account email. The buyer receives an in-app notification and can review the purchase from the seller’s profile.
+- Guests can browse. Signed-in users can review products from other shops without a purchase. Seller averages include visible historical shop reviews and reviews on public products. Public reviews show the first name and last initial or Anonymous.
 - PostgreSQL date and time rules use Asia/Manila. A valid permit enables public listings. Drafts, corrections, renewals, and moderation decisions are recorded in the database.
 - Permits are private uploads served through authorized downloads. Uploaded payment QR codes appear only to signed-in users of the marketplace. The database seed uses example placeholders for historical permits and QR codes. Upload a real development fixture to exercise downloading or QR display.
 - Followers receive in-app announcements and schedule changes based on their notification settings. The app checks for same-day reminders every five minutes while it is running.

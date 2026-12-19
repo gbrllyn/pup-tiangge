@@ -98,6 +98,8 @@ public sealed class ProductForm
 
 public sealed class ScheduleForm
 {
+    [Required(ErrorMessage = "Choose a selling area."), Display(Name = "Selling area")]
+    public int? AreaId { get; set; }
     [Display(Name = "Selling date")] public DateOnly? SellDate { get; set; }
     [Required, Display(Name = "Start time")] public TimeOnly? StartTime { get; set; }
     [Required, Display(Name = "End time")] public TimeOnly? EndTime { get; set; }

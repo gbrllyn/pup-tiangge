@@ -10,6 +10,7 @@
     }
     <div class="row-body">
         <strong>@Model["business_name"] <span class="verify" aria-label="Verified seller"><partial name="_Icon" model='"shield"' /></span></strong>
+        @if (Model.True("selling_today")) { <small class="badge green">Selling today</small> }
         <small>@Model["category"]</small>
         @if (Model["average_rating"].Length > 0)
         {

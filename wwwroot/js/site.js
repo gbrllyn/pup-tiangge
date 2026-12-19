@@ -1,3 +1,22 @@
+for (const input of document.querySelectorAll('input[type=file][data-max-mb]')) {
+    const error = document.createElement('span');
+    error.setAttribute('role', 'alert');
+    input.closest('label').after(error);
+    input.addEventListener('change', () => {
+        const limit = Number(input.dataset.maxMb);
+        const file = input.files[0];
+        const oversized = file?.size > limit * 1024 * 1024;
+        if (input.dataset.qrError) {
+            const invalid = file && (file.size >= limit * 1024 * 1024 || !/\.(jpe?g|png)$/i.test(file.name));
+            error.textContent = invalid ? input.dataset.qrError : '';
+            input.setCustomValidity(error.textContent);
+            return;
+        }
+        error.textContent = oversized ? `File is too large. Maximum size is ${limit} MB.` : '';
+        input.setCustomValidity(error.textContent);
+    });
+}
+
 for (const form of document.querySelectorAll('[data-wizard="true"]')) {
     const steps = [...form.querySelectorAll('[data-step]')];
     const labels = [...form.querySelectorAll('[data-step-label]')];

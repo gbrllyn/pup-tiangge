@@ -74,4 +74,8 @@
     {
         <partial name="_ProductReviewDialog" model="Model" />
     }
+    else if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" role="alert"></div>
+    }
 </div>
