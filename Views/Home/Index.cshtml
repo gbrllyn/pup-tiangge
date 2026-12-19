@@ -7,7 +7,7 @@
     var heading = home ? "Discover campus sellers" : schedule ? "Schedules" : category is not null ? category["name"] : "Search marketplace";
     ViewData["Title"] = heading;
     string BrowseUrl(string tab, int page = 1) => Url.Action("Index", "Home", new {
-        tab, page = page == 1 ? (int?)null : page, f.Q, f.Category, f.Area,
+        tab, page = page == 1 ? (int?)null : page, f.Q, f.Category,
         f.PageSize, date = f.Date?.ToString("yyyy-MM-dd"), time = f.Time?.ToString("HH:mm"),
         min = f.Min, max = f.Max, f.Availability
     })!;
@@ -42,7 +42,7 @@
             </nav>
             <partial name="_Toast" model='new ToastMessage("info", "Seller schedules", "Schedules are posted by sellers and may change. Last updated times are shown below.")' />
         }
-        <details class="filters card" open="@(f.Category.HasValue || f.Area.HasValue || f.Date.HasValue || f.Time.HasValue ||
+        <details class="filters card" open="@(f.Category.HasValue || f.Date.HasValue || f.Time.HasValue ||
                 f.Min.HasValue || f.Max.HasValue || f.Availability is not null)">
             <summary><partial name="_Icon" model='"filter"' /> Filters</summary>
             <div class="form-grid">

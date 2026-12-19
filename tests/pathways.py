@@ -98,7 +98,7 @@ for case, client, target in [
         code == 403 or (path == "/Seller/Application" and "My application" in body))
     check(case, ok, (target, code, path, "My application" in body))
 
-schedule = dict(AreaId=1, StartTime="08:00", EndTime="10:00", SellDate=sql("select current_date+2"))
+schedule = dict(StartTime="08:00", EndTime="10:00", SellDate=sql("select current_date+2"))
 product = dict(Name="Test listing", CategoryId=1, Price=30, Description="Test", Availability="available")
 search = "/Home/BrowseResults?tab=products&q=Denim"
 assert "Vintage Denim Jacket" in request(guest, search)[2]
@@ -216,18 +216,18 @@ check("E-12", sql("select status from reviews where id=4") == "hidden"
 post(buyer, "/Home/Follow/8", follow="true")
 assert sql("select count(*) from follows where user_id=5 and seller_id=8") == "1"
 other = login("paolo.cruz", "Seller@12345")
-post(other, "/Seller/Schedule", **schedule, Location="QA booth")
-sid = sql("select id from schedules where seller_id=8 and location_note='QA booth'")
+post(other, "/Seller/Schedule", **schedule, Announcement="QA booth")
+sid = sql("select id from schedules where seller_id=8 and announcement_text='QA booth'")
 assert sid
 notices = "select count(*) from notifications where user_id=5 and type='schedule_changed'"
 before = int(sql(notices))
-post(other, "/Seller/Schedule/"+sid, **schedule, Location="QA changed")
+post(other, "/Seller/Schedule/"+sid, **schedule, Announcement="QA changed")
 for _ in range(20):
     if int(sql(notices)) > before:
         break
     time.sleep(1)
 check("E-14", int(sql(notices)) > before and "A seller you follow updated a selling schedule." in request(buyer, "/Account")[2]
-      and sql("select location_note from schedules where id="+sid) == "QA changed", sid)
+      and sql("select announcement_text from schedules where id="+sid) == "QA changed", sid)
 
 post(admin, "/Admin/UserStatus/6", suspend="true")
 login("lea.garcia", refused=True)

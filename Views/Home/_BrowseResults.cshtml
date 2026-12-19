@@ -4,11 +4,10 @@
     var home = f.Home;
     var schedule = f.Tab == "schedules";
     string BrowseUrl(string tab, int page = 1) => Url.Action("Index", "Home", new {
-        tab, page = page == 1 ? (int?)null : page, f.Q, f.Category, f.Area,
+        tab, page = page == 1 ? (int?)null : page, f.Q, f.Category,
         f.PageSize, date = f.Date?.ToString("yyyy-MM-dd"), time = f.Time?.ToString("HH:mm"),
         min = f.Min, max = f.Max, f.Availability
     })!;
-    var today = Marketplace.CampusToday().ToString("yyyy-MM-dd");
 }
 @if (home)
 {
@@ -17,20 +16,14 @@
         <partial name="_CategoryTiles" model="Model.Categories.Take(5)" />
     </section>
     <section>
-        <header class="section-head"><h2>Selling today on campus</h2><a asp-action="Index" asp-route-tab="schedules" asp-route-date="@today">View schedules</a></header>
+        <header class="section-head"><h2>Latest Lagoon schedules</h2><a asp-action="Index" asp-route-tab="schedules">View schedules</a></header>
         <div class="listing-grid">
             @foreach (var item in Model.Schedules)
             {
-                <a class="card seller-row" asp-action="Seller" asp-route-id="@item["seller_id"]" asp-fragment="schedule">
-                    <span class="icon-tile"><partial name="_Icon" model='"calendar"' /></span>
-                    <div class="row-body"><strong>@item["business_name"]</strong>
-                        <small>@item["area"] &middot; @Display.Time(item["start_time"]) â€“ @Display.Time(item["end_time"]) @if (item["stall_label"].Length > 0) { <text> Â· @item["stall_label"]</text> }</small>
-                    </div>
-                    <partial name="_Status" model='item["status"]' />
-                </a>
+                <partial name="_ScheduleCard" model="item" />
             }
         </div>
-        @if (Model.Schedules.Count == 0) { <p class="empty">No sellers are available today.</p> }
+        @if (Model.Schedules.Count == 0) { <p class="empty">No upcoming schedules at the Lagoon.</p> }
     </section>
     <section>
         <header class="section-head"><h2>Verified sellers</h2><a href="@BrowseUrl("sellers")">See all</a></header>

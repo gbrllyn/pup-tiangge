@@ -9,7 +9,7 @@ namespace Tiangge.Controllers;
 [Authorize(Roles = "admin")]
 public sealed class AdminController(Marketplace market) : AppController(market)
 {
-    private static readonly string[] Sections = ["applications", "reports", "users", "products", "schedules", "logs", "categories", "areas", "sellers"];
+    private static readonly string[] Sections = ["applications", "reports", "users", "products", "schedules", "logs", "categories", "sellers"];
 
     public async Task<IActionResult> Index()
     {
@@ -109,7 +109,7 @@ public sealed class AdminController(Marketplace market) : AppController(market)
     [HttpGet]
     public async Task<IActionResult> Catalog(string section, int id = 0)
     {
-        if (section is not ("categories" or "areas"))
+        if (section != "categories")
             return NotFound();
         var row = id > 0 ? await Market.AdminReference(Viewer, section, id) : null;
         if (id > 0 && row is null)
@@ -117,14 +117,14 @@ public sealed class AdminController(Marketplace market) : AppController(market)
         ViewData["Section"] = section;
         return View(row is null ? new ReferenceForm() : new ReferenceForm
         {
-            Name = row["name"], ShortName = row["short_name"], Description = row["description"], Active = row.True("is_active")
+            Name = row["name"], ShortName = row["short_name"], Description = row["description"]
         });
     }
 
     [HttpPost]
     public async Task<IActionResult> Catalog(string section, int id, ReferenceForm form)
     {
-        if (section is not ("categories" or "areas"))
+        if (section != "categories")
             return NotFound();
         if (await Save(() => Market.SaveReference(Viewer, section, id, form)))
         {

@@ -12,18 +12,17 @@ public sealed partial class HomeController(Marketplace market) : AppController(m
     {
         var query = Request.Query;
         if (query.ContainsKey("tab") || query.ContainsKey("q") || query.ContainsKey("category") ||
-            query.ContainsKey("area") || query.ContainsKey("date") || query.ContainsKey("time") ||
+            query.ContainsKey("date") || query.ContainsKey("time") ||
             query.ContainsKey("min") || query.ContainsKey("max") || query.ContainsKey("availability") ||
             query.ContainsKey("page"))
             return LocalRedirect(Url.RouteUrl("marketplace") + Request.QueryString.Value);
-        var (categories, areas) = await Market.Reference(cancellationToken);
+        var categories = await Market.Categories(cancellationToken);
         int? CategoryId(string name) => categories.Find(category =>
             string.Equals(category["name"], name, StringComparison.OrdinalIgnoreCase))?.Id;
         string Sellers(int? category = null) => Url.RouteUrl("marketplace", new { tab = "sellers", category })!;
-        var lagoon = areas.Find(area => string.Equals(area["name"], "Lagoon", StringComparison.OrdinalIgnoreCase));
         var stalls = Url.RouteUrl("marketplace", new
         {
-            tab = "schedules", area = lagoon?.Id, date = Marketplace.CampusToday().ToString("yyyy-MM-dd")
+            tab = "schedules", date = Marketplace.CampusToday().ToString("yyyy-MM-dd")
         })!;
 
         return View(new PatchCardModel[]
@@ -47,10 +46,10 @@ public sealed partial class HomeController(Marketplace market) : AppController(m
         ViewData["ResultsUrl"] = Url.Action(nameof(BrowseResults)) + query;
         ViewData["FullResultsUrl"] = Url.RouteUrl("marketplace") + (string.IsNullOrEmpty(query) ? "?" : query + "&") + "full=true";
         if (filter.Home)
-            return View(new SearchPage(filter, [], [], [], [], [], false));
+            return View(new SearchPage(filter, [], [], [], [], false));
 
-        var (categories, areas) = await Market.Reference(cancellationToken);
-        return View(new SearchPage(filter, categories, areas, [], [], [], false));
+        var categories = await Market.Categories(cancellationToken);
+        return View(new SearchPage(filter, categories, [], [], [], false));
     }
 
     [HttpGet]
@@ -79,7 +78,7 @@ public sealed partial class HomeController(Marketplace market) : AppController(m
     public async Task<IActionResult> Categories(string? q, CancellationToken cancellationToken)
     {
         ViewData["Query"] = q;
-        return View((await Market.Reference(cancellationToken)).Categories.Where(c =>
+        return View((await Market.Categories(cancellationToken)).Where(c =>
             string.IsNullOrWhiteSpace(q) || c["name"].Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)).ToList());
     }
 

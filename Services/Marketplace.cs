@@ -39,14 +39,12 @@ public sealed partial class Marketplace(Database database, PasswordHasher<string
     private static string Email(string email) => email.Trim();
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     private const string ReferenceCacheKey = "marketplace-reference";
-    public async Task<(List<Row> Categories, List<Row> Areas)> Reference(CancellationToken cancellationToken = default) =>
+    public async Task<List<Row>> Categories(CancellationToken cancellationToken = default) =>
         (await cache.GetOrCreateAsync(ReferenceCacheKey, entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
-            return Run(0, "guest", async db => (
-                await db.Query("SELECT id,name,short_name,icon,description FROM categories ORDER BY id"),
-                await db.Query("SELECT id,name,description FROM selling_areas WHERE is_active ORDER BY name,id")),
-                cancellationToken);
+            return Run(0, "guest", db => db.Query(
+                "SELECT id,name,short_name,icon,description FROM categories ORDER BY id"), cancellationToken);
         }))!;
 
     public Task<Row?> Session(int id, CancellationToken cancellationToken) => database.ActiveSession(id, cancellationToken);

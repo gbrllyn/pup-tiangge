@@ -1,4 +1,5 @@
 """Run only against a disposable local app (QA_PORT defaults to 5010). Changes schedules and QR images."""
+import datetime as dt
 import html
 import http.cookiejar
 import os
@@ -47,7 +48,7 @@ class Browser:
 seller, buyer, other, guest = (Browser() for _ in range(4))
 seller.login("nilo.santos@pup-tiangge.test", "Seller@12345")
 buyer.login("marvin.bautista@pup-tiangge.test", "Buyer@12345")
-other.login("bea.lim@pup-tiangge.test", "Seller@12345")
+other.login("paolo.cruz@pup-tiangge.test", "Seller@12345")
 seller.post("/Seller/Apply", {}, upload=("Permit", "permit.pdf", "application/pdf", b"%PDF-" + bytes(6*1024**2)),
             contains="Maximum size is 5 MB.")
 webp = b"RIFF" + bytes(4) + b"WEBPVP8 "
@@ -55,24 +56,31 @@ for filename in ("permit.webp", "renamed.jpg"):
     seller.post("/Seller/Apply", {}, upload=("Permit", filename, "image/webp", webp),
                 contains="Choose a PDF, JPG, or PNG file.")
 print("A-10 and permit format checks passed")
+already_available = "Selling today" in guest.get("/Home/Seller/3")
 note = uuid.uuid4().hex
-schedule = dict(StartTime="00:01", EndTime="22:00", Status="available", Location=note)
+schedule = dict(StartTime="00:01", EndTime="22:00", Announcement=note)
 path = "/Seller/Schedule"
-seller.get(path, contains='<option value="" hidden></option>')
-seller.post(path, schedule, contains="Selling area is required.")
-seller.post(path, dict(schedule, AreaId=999999), contains="This selling area is unavailable.")
-result = seller.post(path, dict(schedule, AreaId=2), contains="Schedule published")[0]
-edit = re.findall(r'href="(/Seller/Schedule/\d+)">Main gate', result)[-1]
-assert note in guest.get("/marketplace?full=true&tab=schedules&area=2")
-assert note not in guest.get("/marketplace?full=true&tab=schedules&area=1")
-for status in ("available", "scheduled"):
+form = seller.get(path)
+assert 'name="AreaId"' not in form and 'name="Location"' not in form
+manila = dt.timezone(dt.timedelta(hours=8))
+today = dt.datetime.now(manila).date()
+tomorrow = today + dt.timedelta(days=1)
+result = seller.post(path, dict(schedule, SellDate=tomorrow.isoformat()), contains="Schedule published")[0]
+edit = max(re.findall(r'href="(/Seller/Schedule/\d+)">Lagoon', result), key=lambda url: int(url.split("/")[-1]))
+home = "/Home/BrowseResults"
+assert note in guest.get(home)
+assert note in guest.get("/marketplace?full=true")
+schedule["SellDate"] = today.isoformat()
+assert note in guest.get("/marketplace?full=true&tab=schedules")
+for status in ("available", "scheduled", "finished", "cancelled"):
     seller.post(edit, dict(schedule, AreaId=2, Status=status), contains="Schedule updated")
-    available = status == "available"
-    assert ("Main gate" in guest.get("/marketplace?full=true").split("Selling today on campus")[1].split("</section>")[0]) == available
-    assert ("Selling today" in guest.get("/Home/Seller/3")) == available
-    assert ("Selling today" in guest.get("/marketplace?full=true&tab=sellers&q=Nilo")) == available
-seller.post(edit, dict(schedule, AreaId=1, Status="cancelled"), contains="Schedule updated")
-print("B-07 C-05 C-06 passed")
+    html_body = guest.get(home)
+    assert (note in html_body) == (status in ("available", "scheduled"))
+    if note in html_body:
+        assert "Lagoon" in html_body.split(note)[0].rsplit("<article", 1)[1]
+    assert ("Selling today" in guest.get("/Home/Seller/3")) == (already_available or status == "available")
+    assert ("Selling today" in guest.get("/marketplace?full=true&tab=sellers&q=Nilo")) == (already_available or status == "available")
+print("Automatic Lagoon location and Home schedules passed")
 
 def qr(fields, message, payload=None):
     upload = ("image", "qr.png", "image/png", payload) if payload else None

@@ -2,7 +2,7 @@
 @{
     var section = (string)ViewData["Section"]!;
     var id = ViewContext.RouteData.Values["id"]?.ToString();
-    ViewData["Title"] = (string.IsNullOrEmpty(id) ? "Add " : "Edit ") + (section == "areas" ? "selling area" : "category");
+    ViewData["Title"] = (string.IsNullOrEmpty(id) ? "Add " : "Edit ") + "category";
 }
 <div class="form-shell">
 <a ui-button="ghost" class="back" asp-action="List" asp-route-section="@(section)"><partial name="_Icon" model='"arrow"' /> Catalog</a>
@@ -10,13 +10,8 @@
 <form asp-action="Catalog" asp-route-section="@(section)" asp-route-id="@id" method="post" class="card padded form-stack">
     <partial name="_ValidationToast" />
     <label asp-for="Name"></label><input asp-for="Name" required>
-    @if (section == "categories") { <label asp-for="ShortName">Short label</label><input asp-for="ShortName"> }
+    <label asp-for="ShortName">Short label</label><input asp-for="ShortName">
     <label asp-for="Description"></label><textarea asp-for="Description"></textarea>
-    @if (section == "areas")
-    {
-        <label class="toggle"><span>Available for new schedules</span><input asp-for="Active"></label>
-        <partial name="_Toast" model='new ToastMessage("info", "Existing schedules", "Existing schedules retain their selling area when an area is deactivated.")' />
-    }
-    <footer class="form-actions"><button ui-button="primary">Save @(section == "areas" ? "selling area" : "category")</button></footer>
+    <footer class="form-actions"><button ui-button="primary">Save category</button></footer>
 </form>
 </div>

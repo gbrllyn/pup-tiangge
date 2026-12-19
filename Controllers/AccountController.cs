@@ -79,7 +79,7 @@ public sealed partial class AccountController(Marketplace market, IConfiguration
     private async Task<ViewResult> RegistrationView(RegisterForm form, CancellationToken cancellationToken)
     {
         if (form.Seller)
-            ViewData["Categories"] = (await Market.Reference(cancellationToken)).Categories;
+            ViewData["Categories"] = (await Market.Categories(cancellationToken));
         return View(nameof(Register), form);
     }
 

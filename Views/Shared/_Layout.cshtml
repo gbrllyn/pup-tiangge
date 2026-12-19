@@ -13,7 +13,7 @@
         new("Dashboard", "home", "/Admin", action == "Index"),
         new("Queue", "file", "/Admin/List?section=applications", section == "applications" || action == "Application"),
         new("Reports", "flag", "/Admin/List?section=reports", section == "reports" || action == "Report"),
-        new("Catalog", "grid", "/Admin/List?section=categories", section is "categories" or "areas" or "products" or "schedules" or "sellers"),
+        new("Catalog", "grid", "/Admin/List?section=categories", section is "categories" or "products" or "schedules" or "sellers"),
         new("Users", "user", "/Admin/List?section=users", section == "users")
     ] : seller ? [
         new("Overview", "home", "/Seller", action is "Index" or "Apply"),

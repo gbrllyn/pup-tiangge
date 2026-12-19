@@ -25,7 +25,7 @@ public sealed partial class Marketplace
 
     public async Task<SearchPage> Browse(BrowseFilter f, CancellationToken cancellationToken = default)
     {
-        var (categories, areas) = await Reference(cancellationToken);
+        var categories = await Categories(cancellationToken);
         return await Run(0, "guest", async db =>
         {
             var keyword = Clean(f.Q);
@@ -37,15 +37,15 @@ public sealed partial class Marketplace
               AND ($2::int IS NULL OR p.category_id=$2)
               AND ($3::numeric IS NULL OR p.price >= $3) AND ($4::numeric IS NULL OR p.price <= $4)
               AND ($5::text IS NULL OR p.availability::text=$5)
-              AND (($6::int IS NULL AND $7::date IS NULL AND $8::time IS NULL) OR EXISTS (
+              AND (($6::date IS NULL AND $7::time IS NULL) OR EXISTS (
                 SELECT 1 FROM public_schedules sc WHERE sc.seller_id=s.id AND sc.sell_date>=CURRENT_DATE
                   AND sc.status IN ('scheduled','available','temporarily_unavailable')
-                  AND ($6 IS NULL OR sc.area_id=$6) AND ($7 IS NULL OR sc.sell_date=$7)
-                  AND ($8 IS NULL OR ($8>=sc.start_time AND $8<sc.end_time))
+                  AND ($6 IS NULL OR sc.sell_date=$6)
+                  AND ($7 IS NULL OR ($7>=sc.start_time AND $7<sc.end_time))
                   AND (NOT EXISTS(SELECT 1 FROM schedule_products sp WHERE sp.schedule_id=sc.id)
                     OR EXISTS(SELECT 1 FROM schedule_products sp WHERE sp.schedule_id=sc.id AND sp.product_id=p.id))))
-            ORDER BY p.created_at DESC,p.id DESC LIMIT $9 OFFSET $10
-            """, Pattern(keyword), f.Category, f.Min, f.Max, Clean(f.Availability), f.Area, f.Date, f.Time,
+            ORDER BY p.created_at DESC,p.id DESC LIMIT $8 OFFSET $9
+            """, Pattern(keyword), f.Category, f.Min, f.Max, Clean(f.Availability), f.Date, f.Time,
                 f.Home ? limit : limit + 1, offset);
             var sellers = f.Tab is "products" or "schedules" ? [] : await db.Query($"""
             SELECT s.id,s.business_name,s.description,s.avatar_url,c.name AS category,c.icon,r.average_rating,r.review_count,
@@ -59,33 +59,33 @@ public sealed partial class Marketplace
                 AND ($1 IS NULL OR s.business_name ILIKE $1 OR p.name ILIKE $1 OR p.description ILIKE $1)
                 AND ($2 IS NULL OR p.category_id=$2) AND ($3 IS NULL OR p.price >= $3)
                 AND ($4 IS NULL OR p.price <= $4) AND ($5 IS NULL OR p.availability::text=$5)))
-              AND (($6::int IS NULL AND $7::date IS NULL AND $8::time IS NULL) OR EXISTS (
+              AND (($6::date IS NULL AND $7::time IS NULL) OR EXISTS (
                 SELECT 1 FROM public_schedules sc WHERE sc.seller_id=s.id AND sc.sell_date>=CURRENT_DATE
                   AND sc.status IN ('scheduled','available','temporarily_unavailable')
-                  AND ($6 IS NULL OR sc.area_id=$6) AND ($7 IS NULL OR sc.sell_date=$7)
-                  AND ($8 IS NULL OR ($8>=sc.start_time AND $8<sc.end_time))))
-            ORDER BY s.business_name,s.id LIMIT $9 OFFSET $10
-            """, Pattern(keyword), f.Category, f.Min, f.Max, Clean(f.Availability), f.Area, f.Date, f.Time,
+                  AND ($6 IS NULL OR sc.sell_date=$6)
+                  AND ($7 IS NULL OR ($7>=sc.start_time AND $7<sc.end_time))))
+            ORDER BY s.business_name,s.id LIMIT $8 OFFSET $9
+            """, Pattern(keyword), f.Category, f.Min, f.Max, Clean(f.Availability), f.Date, f.Time,
                 f.Home ? limit : limit + 1, offset);
-            var schedules = f.Tab is "products" or "sellers" ? [] : await db.Query(ScheduleDetails + $"""
+            var schedules = f.Tab is "products" or "sellers" ? [] : await db.Query(ScheduleDetails + """
 
-            WHERE sc.sell_date >= CURRENT_DATE AND ($4::date IS NULL OR sc.sell_date=$4)
-              AND (NOT $11::boolean OR ({SellingToday}))
-              AND ($3::int IS NULL OR sc.area_id=$3)
-              AND ($5::time IS NULL OR ($5>=sc.start_time AND $5<sc.end_time))
-              AND (($1::text IS NULL AND $2::int IS NULL AND $6::numeric IS NULL AND $7::numeric IS NULL AND $8::text IS NULL)
+            WHERE sc.sell_date >= CURRENT_DATE AND ($3::date IS NULL OR sc.sell_date=$3)
+              AND (NOT $10::boolean OR sc.status IN ('scheduled','available'))
+              AND ($4::time IS NULL OR ($4>=sc.start_time AND $4<sc.end_time))
+              AND (($1::text IS NULL AND $2::int IS NULL AND $5::numeric IS NULL AND $6::numeric IS NULL AND $7::text IS NULL)
                OR (($1 IS NULL OR s.business_name ILIKE $1) AND ($2 IS NULL OR s.primary_category_id=$2)
-                    AND $6 IS NULL AND $7 IS NULL AND $8 IS NULL)
+                    AND $5 IS NULL AND $6 IS NULL AND $7 IS NULL)
                OR EXISTS (SELECT 1 FROM public_products p WHERE p.seller_id=s.id
                     AND ($1 IS NULL OR s.business_name ILIKE $1 OR p.name ILIKE $1 OR p.description ILIKE $1)
-                    AND ($2 IS NULL OR p.category_id=$2) AND ($6 IS NULL OR p.price >= $6)
-                    AND ($7 IS NULL OR p.price <= $7) AND ($8 IS NULL OR p.availability::text=$8)
+                    AND ($2 IS NULL OR p.category_id=$2) AND ($5 IS NULL OR p.price >= $5)
+                    AND ($6 IS NULL OR p.price <= $6) AND ($7 IS NULL OR p.availability::text=$7)
                     AND (NOT EXISTS(SELECT 1 FROM schedule_products sp WHERE sp.schedule_id=sc.id)
                       OR EXISTS(SELECT 1 FROM schedule_products sp WHERE sp.schedule_id=sc.id AND sp.product_id=p.id))))
-            ORDER BY sc.sell_date,sc.start_time,sc.id LIMIT $9 OFFSET $10
-            """, Pattern(keyword), f.Category, f.Area, f.Date, f.Time, f.Min, f.Max, Clean(f.Availability),
+            ORDER BY CASE WHEN $10 THEN sc.updated_at END DESC, CASE WHEN $10 THEN sc.id END DESC,
+                     sc.sell_date,sc.start_time,sc.id LIMIT $8 OFFSET $9
+            """, Pattern(keyword), f.Category, f.Date, f.Time, f.Min, f.Max, Clean(f.Availability),
                 f.Home ? limit : limit + 1, offset, f.Home);
-            return new SearchPage(f, categories, areas, products.Take(limit).ToList(),
+            return new SearchPage(f, categories, products.Take(limit).ToList(),
                 sellers.Take(limit).ToList(), schedules.Take(limit).ToList(),
                 products.Count > limit || sellers.Count > limit || schedules.Count > limit);
         }, cancellationToken);

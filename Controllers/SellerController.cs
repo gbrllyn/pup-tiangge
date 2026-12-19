@@ -69,7 +69,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
 
     private async Task SetApplication(Tiangge.Data.Row? application)
     {
-        ViewData["Categories"] = (await Market.Reference()).Categories;
+        ViewData["Categories"] = await Market.Categories();
         ViewData["Renewal"] = User.IsInRole("seller");
         ViewData["Existing"] = application;
     }
@@ -99,7 +99,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
         var item = id > 0 ? await Market.OwnProduct(Viewer, id) : null;
         if (id > 0 && item is null)
             return NotFound();
-        ViewData["Categories"] = (await Market.Reference()).Categories;
+        ViewData["Categories"] = await Market.Categories();
         ViewData["Item"] = item;
         ViewData["Gallery"] = await Market.OwnGallery(Viewer, id);
         return View(item is null ? new ProductForm() : new ProductForm
@@ -120,7 +120,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
             TempData["Success"] = id == 0 ? "Product published." : "Product updated.";
             return RedirectToAction(nameof(Products));
         }
-        ViewData["Categories"] = (await Market.Reference()).Categories;
+        ViewData["Categories"] = await Market.Categories();
         ViewData["Item"] = id > 0 ? await Market.OwnProduct(Viewer, id) : null;
         ViewData["Gallery"] = await Market.OwnGallery(Viewer, id);
         return View(form);
@@ -150,8 +150,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
         {
             SellDate = DateOnly.Parse(item["sell_date"]),
             StartTime = TimeOnly.Parse(item["start_time"]), EndTime = TimeOnly.Parse(item["end_time"]),
-            AreaId = int.TryParse(item["area_id"], out var area) ? area : null,
-            Status = item["status"], Location = item["location_note"],
+            Status = item["status"],
             Announcement = item["announcement_text"], ProductIds = products
         });
     }
@@ -170,7 +169,6 @@ public sealed class SellerController(Marketplace market) : AppController(market)
 
     private async Task SetSchedule(Tiangge.Data.Row? item)
     {
-        ViewData["Areas"] = (await Market.Reference(HttpContext.RequestAborted)).Areas;
         ViewData["Products"] = await Market.ScheduleProductOptions(Viewer);
         ViewData["Item"] = item;
     }
@@ -182,7 +180,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
     [Authorize(Roles = "seller"), HttpGet]
     public async Task<IActionResult> Store()
     {
-        ViewData["Categories"] = (await Market.Reference()).Categories;
+        ViewData["Categories"] = await Market.Categories();
         ViewData["Dashboard"] = await Market.Dashboard(Viewer, storeOnly: true);
         return View(await Market.Store(Viewer));
     }
@@ -195,7 +193,7 @@ public sealed class SellerController(Marketplace market) : AppController(market)
             TempData["Success"] = "Shop profile saved.";
             return RedirectToAction(nameof(Store));
         }
-        ViewData["Categories"] = (await Market.Reference()).Categories;
+        ViewData["Categories"] = await Market.Categories();
         ViewData["Dashboard"] = await Market.Dashboard(Viewer, storeOnly: true);
         return View(form);
     }

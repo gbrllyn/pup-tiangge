@@ -4,7 +4,7 @@
     var activeFilter = ViewData["Filter"] as string;
     var title = section switch {
         "applications" => "Applications", "reports" => "Reports", "users" => "Users",
-        "areas" => "Selling areas", "logs" => "Activity log", "products" => "Product moderation",
+        "logs" => "Activity log", "products" => "Product moderation",
         "schedules" => "Schedule moderation", "sellers" => "Seller QR codes", _ => "Categories"
     };
     ViewData["Title"] = title;
@@ -16,19 +16,19 @@
         "logs" => new[] { ("seller_application", "Verification"), ("report", "Reports"), ("user", "Accounts"), ("product", "Products"), ("schedule", "Schedules") },
         _ => Array.Empty<(string, string)>()
     };
-    var catalog = section is "areas" or "categories" or "products" or "schedules" or "sellers";
+    var catalog = section is "categories" or "products" or "schedules" or "sellers";
 }
 <div class="workspace">
 <header class="section-head page-head"><h1>@title</h1>
-    @if (section is "areas" or "categories")
+    @if (section is "categories")
     {
-        <a ui-button="primary" class="small" asp-action="Catalog" asp-route-section="@(section)">+ @(section == "areas" ? "Add selling area" : "Add category")</a>
+        <a ui-button="primary" class="small" asp-action="Catalog" asp-route-section="@(section)">+ Add category</a>
     }
 </header>
 @if (catalog)
 {
     <nav class="tabs scroll-tabs" aria-label="Catalog sections">
-        @foreach (var (key, label) in new[] { ("categories", "Categories"), ("areas", "Selling areas"), ("products", "Products"), ("schedules", "Schedules"), ("sellers", "QR codes") })
+        @foreach (var (key, label) in new[] { ("categories", "Categories"), ("products", "Products"), ("schedules", "Schedules"), ("sellers", "QR codes") })
         { <a class="@(section == key ? "selected" : null)" asp-action="List" asp-route-section="@key">@label</a> }
     </nav>
 }
@@ -76,12 +76,11 @@
             }
         </article>
     }
-    else if (section is "categories" or "areas")
+    else if (section is "categories")
     {
         <a class="card seller-row" asp-action="Catalog" asp-route-section="@(section)" asp-route-id="@row.Id">
-            <span class="icon-tile"><partial name="_Icon" model='section == "areas" ? "pin" : "grid"' /></span>
+            <span class="icon-tile"><partial name="_Icon" model='"grid"' /></span>
             <div class="row-body"><strong>@row["name"]</strong><small>@row["description"]</small></div>
-            @if (section == "areas") { <partial name="_Status" model='row.True("is_active") ? "active" : "inactive"' /> }
             <partial name="_Icon" model='"next"' />
         </a>
     }

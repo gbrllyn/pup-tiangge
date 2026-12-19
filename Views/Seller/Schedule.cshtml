@@ -10,15 +10,7 @@
         <div class="field"><label asp-for="StartTime">Start time <span class="required-mark" aria-hidden="true">*</span></label><input asp-for="StartTime" type="time" asp-format="{0:HH:mm}" required></div>
         <div class="field"><label asp-for="EndTime">End time <span class="required-mark" aria-hidden="true">*</span></label><input asp-for="EndTime" type="time" asp-format="{0:HH:mm}" required></div>
     </div>
-    <label asp-for="AreaId"></label>
-    <select asp-for="AreaId" required>
-        <option value="" hidden></option>
-        @foreach (var area in (List<Row>)ViewData["Areas"]!)
-        {
-            <option value="@area.Id">@area["name"]</option>
-        }
-    </select>
-    <label asp-for="Location"></label><input asp-for="Location" placeholder="Near the PUP Lagoon sign">
+    <p>All schedules are at the Lagoon.</p>
     <label asp-for="Status"></label><select asp-for="Status">
         @foreach (var status in new[] { "scheduled", "available", "temporarily_unavailable", "finished", "cancelled" })
         { <option value="@status">@Display.Label(status)</option> }

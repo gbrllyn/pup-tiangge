@@ -98,13 +98,10 @@ public sealed class ProductForm
 
 public sealed class ScheduleForm
 {
-    [Required(ErrorMessage = "Selling area is required."), Display(Name = "Selling area")]
-    public int? AreaId { get; set; }
     [Display(Name = "Selling date")] public DateOnly? SellDate { get; set; }
     [Required, Display(Name = "Start time")] public TimeOnly? StartTime { get; set; }
     [Required, Display(Name = "End time")] public TimeOnly? EndTime { get; set; }
     public string? Status { get; set; }
-    [StringLength(100), Display(Name = "Location note")] public string? Location { get; set; }
     [StringLength(2000)] public string? Announcement { get; set; }
     [Display(Name = "Promotional image")] public IFormFile? Image { get; set; }
     public bool RemoveImage { get; set; }
@@ -115,7 +112,6 @@ public sealed class BrowseFilter
 {
     [StringLength(100)] public string? Q { get; set; }
     public int? Category { get; set; }
-    public int? Area { get; set; }
     public DateOnly? Date { get; set; }
     public TimeOnly? Time { get; set; }
     [Range(0, 99999999.99)] public decimal? Min { get; set; }
@@ -124,7 +120,7 @@ public sealed class BrowseFilter
     public string? Tab { get; set; }
     [Range(1, 100000)] public int Page { get; set; } = 1;
     [Range(1, 48)] public int PageSize { get; set; } = 18;
-    public bool Home => string.IsNullOrWhiteSpace(Q) && Category is null && Area is null && Date is null &&
+    public bool Home => string.IsNullOrWhiteSpace(Q) && Category is null && Date is null &&
         Time is null && Min is null && Max is null && Availability is null && Tab is null && Page == 1;
 }
 
@@ -142,10 +138,9 @@ public sealed class ReferenceForm
     [Required, StringLength(100)] public string Name { get; set; } = "";
     [StringLength(30)] public string? ShortName { get; set; }
     [StringLength(1000)] public string? Description { get; set; }
-    public bool Active { get; set; } = true;
 }
 
-public sealed record SearchPage(BrowseFilter Filter, List<Row> Categories, List<Row> Areas, List<Row> Products,
+public sealed record SearchPage(BrowseFilter Filter, List<Row> Categories, List<Row> Products,
     List<Row> Sellers, List<Row> Schedules, bool HasMore);
 public sealed record SellerPage(Row Seller, List<Row> Products, List<Row> Schedules, List<Row> Reviews,
     List<Row> Socials, bool Following, bool CanFollow, bool HasQr);

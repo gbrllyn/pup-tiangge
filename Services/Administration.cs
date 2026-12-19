@@ -58,7 +58,6 @@ public sealed partial class Marketplace
                 WHERE ($1::text IS NULL OR l.target_type=$1) ORDER BY l.created_at DESC,l.id DESC LIMIT $2 OFFSET $3
                 """, Clean(filter), limit, offset),
             "categories" => await db.Query("SELECT * FROM categories WHERE ($1::text IS NULL OR name ILIKE $1) ORDER BY name,id LIMIT $2 OFFSET $3", q, limit, offset),
-            "areas" => await db.Query("SELECT * FROM selling_areas WHERE ($1::text IS NULL OR name ILIKE $1) ORDER BY is_active DESC,name,id LIMIT $2 OFFSET $3", q, limit, offset),
             "sellers" => await db.Query("""
                 SELECT s.*,u.email FROM seller_profiles s JOIN users u ON u.id=s.user_id
                 WHERE ($1::text IS NULL OR s.business_name ILIKE $1) ORDER BY s.business_name,s.id LIMIT $2 OFFSET $3
@@ -70,7 +69,6 @@ public sealed partial class Marketplace
     public Task<Row?> AdminReference(int admin, string section, int id) => Admin(admin, db => section switch
     {
         "categories" => db.One("SELECT id,name,short_name,description FROM categories WHERE id=$1", id),
-        "areas" => db.One("SELECT id,name,description,is_active FROM selling_areas WHERE id=$1", id),
         _ => Task.FromResult<Row?>(null)
     });
 
@@ -244,12 +242,6 @@ public sealed partial class Marketplace
                     ("categories", false) => await db.One("""
                         INSERT INTO categories(name,short_name,description) VALUES($1,$2,$3) RETURNING id
                         """, form.Name.Trim(), Clean(form.ShortName), Clean(form.Description)),
-                    ("areas", true) => await db.One("""
-                        UPDATE selling_areas SET name=$2,description=$3,is_active=$4 WHERE id=$1 RETURNING id
-                        """, id, form.Name.Trim(), Clean(form.Description), form.Active),
-                    ("areas", false) => await db.One("""
-                        INSERT INTO selling_areas(name,description,is_active) VALUES($1,$2,$3) RETURNING id
-                        """, form.Name.Trim(), Clean(form.Description), form.Active),
                     _ => null
                 };
                 await Log(db, admin, id > 0 ? "edit_" + section : "add_" + section, section,
