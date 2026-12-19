@@ -1,20 +1,34 @@
 @model Row
-<article class="card schedule-card">
-    <div class="date-tile">
-        @if (DateOnly.TryParse(Model["sell_date"], out var date))
+@{
+    var photo = Display.Image(Model["promo_image_url"]) ?? Display.Image(Model["cover_url"])
+        ?? Display.Image(Model["avatar_url"]) ?? Display.Image(Model["product_photo"]);
+    var compact = ViewData["CompactSchedule"] is true;
+}
+<a class="product-card card schedule-card" asp-controller="Home" asp-action="Seller" asp-route-id="@Model["seller_id"]" asp-fragment="schedule">
+    <div class="product-picture">
+        @if (photo is not null)
         {
-            <span>@date.ToString("MMM").ToUpperInvariant()</span><b>@date.Day</b>
+            <img src="@photo" alt="" loading="lazy" decoding="async" width="320" height="240">
+        }
+        else
+        {
+            <partial name="_Icon" model='"bag"' />
         }
     </div>
-    <div class="row-body">
-        <a class="row-title" asp-controller="Home" asp-action="Seller" asp-route-id="@Model["seller_id"]">@Model["business_name"]</a>
-        <small><partial name="_Icon" model='"clock"' /> @Display.Time(Model["start_time"]) – @Display.Time(Model["end_time"])</small>
-        <small><partial name="_Icon" model='"pin"' /> @Model["area"] @if (Model["stall_label"].Length > 0) { <text> · @Model["stall_label"]</text> }</small>
-        @if (Model["location_note"].Length > 0 && Model["location_note"] != Model["area"]) { <small>@Model["location_note"]</small> }
-        <small class="muted">Updated @Display.Stamp(Model["updated_at"])</small>
-        @if (Model["offered"].Length > 0) { <small>Products: @Model["offered"]</small> }
-        @if (Model["announcement_text"].Length > 0) { <p>@Model["announcement_text"]</p> }
-        @if (Display.Image(Model["promo_image_url"]) is { } image) { <img class="promo" src="@image" alt="Booth announcement" loading="lazy"> }
+    <div class="product-copy">
+        <strong>@Model["business_name"]</strong>
+        <b class="price">@Display.Date(Model["sell_date"])</b>
+        <div class="schedule-info">
+            <small><partial name="_Icon" model='"clock"' /> @Display.Time(Model["start_time"]) &ndash; @Display.Time(Model["end_time"])</small>
+            @if (!compact)
+            {
+                <small><partial name="_Icon" model='"pin"' /> @Model["area"] @Model["stall_label"]</small>
+                @if (Model["location_note"].Length > 0 && Model["location_note"] != Model["area"]) { <small>@Model["location_note"]</small> }
+                @if (Model["offered"].Length > 0) { <small>Products: @Model["offered"]</small> }
+                <small>Updated @Display.Stamp(Model["updated_at"])</small>
+            }
+            @if (Model["announcement_text"].Length > 0) { <small class="@(compact ? "schedule-preview" : null)">@Model["announcement_text"]</small> }
+        </div>
+        <partial name="_Status" model='Model["status"]' />
     </div>
-    <partial name="_Status" model='Model["status"]' />
-</article>
+</a>

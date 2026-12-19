@@ -77,7 +77,9 @@ for status in ("available", "scheduled", "finished", "cancelled"):
     html_body = guest.get(home)
     assert (note in html_body) == (status in ("available", "scheduled"))
     if note in html_body:
-        assert "Lagoon" in html_body.split(note)[0].rsplit("<article", 1)[1]
+        card = html_body.split(note)[0].rsplit('<a class="product-card card schedule-card"', 1)
+        assert len(card) == 2 and 'class="product-picture"' in card[1]
+        assert '/Home/Seller/3#schedule' in card[1] and 'class="price"' in card[1]
     assert ("Selling today" in guest.get("/Home/Seller/3")) == (already_available or status == "available")
     assert ("Selling today" in guest.get("/marketplace?full=true&tab=sellers&q=Nilo")) == (already_available or status == "available")
 print("Automatic Lagoon location and Home schedules passed")

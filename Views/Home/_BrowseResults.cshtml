@@ -16,11 +16,11 @@
         <partial name="_CategoryTiles" model="Model.Categories.Take(5)" />
     </section>
     <section>
-        <header class="section-head"><h2>Latest Lagoon schedules</h2><a asp-action="Index" asp-route-tab="schedules">View schedules</a></header>
-        <div class="listing-grid">
+        <header class="section-head"><h2>Scheduled shops</h2><a asp-action="Index" asp-route-tab="schedules">See all</a></header>
+        <div class="products-grid">
             @foreach (var item in Model.Schedules)
             {
-                <partial name="_ScheduleCard" model="item" />
+                <partial name="_ScheduleCard" model="item" view-data='new ViewDataDictionary(ViewData) { ["CompactSchedule"] = home }' />
             }
         </div>
         @if (Model.Schedules.Count == 0) { <p class="empty">No upcoming schedules at the Lagoon.</p> }
@@ -42,8 +42,8 @@
 }
 else if (schedule)
 {
-    <section class="listing-grid">
-        @foreach (var item in Model.Schedules) { <partial name="_ScheduleCard" model="item" /> }
+    <section class="products-grid">
+        @foreach (var item in Model.Schedules) { <partial name="_ScheduleCard" model="item" view-data='new ViewDataDictionary(ViewData) { ["CompactSchedule"] = home }' /> }
     </section>
     @if (Model.Schedules.Count == 0) { <p class="empty">No schedules match these filters.</p> }
 }

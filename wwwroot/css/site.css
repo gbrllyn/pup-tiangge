@@ -259,16 +259,17 @@ a.button[aria-disabled="true"] { pointer-events: none; }
 .category-tile { display: grid; justify-items: center; text-align: center; min-width: 0; color: var(--ink); gap: 5px; font-size: .79rem; }
 .category-tile > span, .category-icon { display: grid; place-items: center; width: clamp(43px, 11vw, 66px); aspect-ratio: 1; border-radius: 13px; background: var(--rose); color: var(--maroon); flex-shrink: 0; }
 .category-link { display: flex; align-items: center; gap: 10px; padding: 10px; }
-.seller-row, .schedule-card { display: flex; gap: 10px; align-items: center; padding: 11px; }
+.seller-row { display: flex; gap: 10px; align-items: center; padding: 11px; }
 .seller-row > .icon { width: 16px; color: var(--muted); }
 .row-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row-title { color: var(--ink); font-weight: 800; }
-.schedule-card { align-items: start; }
-.schedule-card p { margin: 5px 0 0; font-size: .88rem; }
+.schedule-card .product-copy { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.schedule-card .badge { max-width: 100%; white-space: normal; }
+.schedule-info { display: grid; gap: 4px; align-content: start; width: 100%; }
+.schedule-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .date-tile { display: grid; flex: 0 0 43px; text-align: center; background: var(--rose); color: var(--maroon); border-radius: 10px; padding: 5px 2px; line-height: 1.15; }
 .date-tile span { font-size: .65rem; font-weight: 700; }
 .date-tile b { font-size: 1.35rem; }
-.promo { max-height: 120px; margin-block: 8px; border-radius: 8px; }
 .product-card { display: flex; flex-direction: column; overflow: hidden; }
 .product-picture { aspect-ratio: 1.3; display: grid; place-items: center; background: var(--rose); color: #bd7683; }
 .product-picture img { width: 100%; height: 100%; object-fit: cover; }

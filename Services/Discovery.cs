@@ -9,7 +9,14 @@ public sealed partial class Marketplace
     private const string SellingToday = "sc.sell_date=CURRENT_DATE AND sc.status='available'";
 
     private const string ScheduleDetails = """
-        SELECT sc.*,s.business_name,coalesce(a.name,sc.location_note,'Location unspecified') AS area,
+        SELECT sc.*,s.business_name,s.cover_url,s.avatar_url,
+          (SELECT coalesce(nullif(p.image_url,''),photo.upload_id::text)
+           FROM public_products p
+           LEFT JOIN LATERAL (SELECT upload_id FROM product_images WHERE product_id=p.id ORDER BY id LIMIT 1) photo ON true
+           WHERE p.seller_id=sc.seller_id AND (nullif(p.image_url,'') IS NOT NULL OR photo.upload_id IS NOT NULL)
+           ORDER BY EXISTS(SELECT 1 FROM schedule_products sp WHERE sp.schedule_id=sc.id AND sp.product_id=p.id) DESC,
+                    p.created_at DESC,p.id DESC LIMIT 1) AS product_photo,
+          coalesce(a.name,sc.location_note,'Location unspecified') AS area,
           coalesce((SELECT string_agg(p.name, ', ' ORDER BY p.name) FROM schedule_products sp
                     JOIN public_products p ON p.id=sp.product_id WHERE sp.schedule_id=sc.id), '') AS offered
         FROM public_schedules sc JOIN public_seller_profiles s ON s.id=sc.seller_id

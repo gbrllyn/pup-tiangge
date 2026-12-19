@@ -65,7 +65,7 @@
 </section>
 <section id="schedule">
     <header class="section-head"><h2>Selling schedule</h2></header>
-    <div class="listing-grid">
+    <div class="products-grid">
         @foreach (var item in Model.Schedules) { <partial name="_ScheduleCard" model="item" /> }
     </div>
     @if (Model.Schedules.Count == 0) { <p class="empty">No upcoming schedules have been posted.</p> }
