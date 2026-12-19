@@ -12,7 +12,7 @@
     </div>
     <label asp-for="AreaId"></label>
     <select asp-for="AreaId" required>
-        <option value="">Choose a selling area</option>
+        <option value="" hidden></option>
         @foreach (var area in (List<Row>)ViewData["Areas"]!)
         {
             <option value="@area.Id">@area["name"]</option>

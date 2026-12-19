@@ -58,8 +58,9 @@ print("A-10 and permit format checks passed")
 note = uuid.uuid4().hex
 schedule = dict(StartTime="00:01", EndTime="22:00", Status="available", Location=note)
 path = "/Seller/Schedule"
-seller.post(path, schedule, contains="Choose a selling area")
-seller.post(path, dict(schedule, AreaId=999999), contains="Choose an active selling area")
+seller.get(path, contains='<option value="" hidden></option>')
+seller.post(path, schedule, contains="Selling area is required.")
+seller.post(path, dict(schedule, AreaId=999999), contains="This selling area is unavailable.")
 result = seller.post(path, dict(schedule, AreaId=2), contains="Schedule published")[0]
 edit = re.findall(r'href="(/Seller/Schedule/\d+)">Main gate', result)[-1]
 assert note in guest.get("/marketplace?full=true&tab=schedules&area=2")

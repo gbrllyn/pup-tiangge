@@ -288,7 +288,7 @@ public sealed partial class Marketplace
         Need(date >= CampusToday() || date == originalDate, "Choose today or a future selling date.");
         Need(form.StartTime.HasValue && form.EndTime.HasValue && form.EndTime > form.StartTime, "End time must be after start time.");
         Need(form.AreaId.HasValue && await Exists(db, "SELECT id FROM selling_areas WHERE id=$1 AND is_active", form.AreaId.Value),
-            "Choose an active selling area.");
+            "This selling area is unavailable.");
         Need(ScheduleStatus.Contains(status), "Choose a valid status.");
         var selected = form.ProductIds.Distinct().ToArray();
         Need(selected.Length <= 100, "Choose up to 100 products for a schedule.");
